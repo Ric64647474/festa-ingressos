@@ -66,6 +66,12 @@ header .note{width:100%;font-weight:400}
 <label>Bairro</label><input id="fbairro">
 <label>Cidade</label><input id="fcidade">
 <label>UF</label><input id="fuf" maxlength="2" placeholder="SP" autocapitalize="characters">
+<label>Link do local no ingresso exportado</label>
+<div class="note">Cria botões no ingresso. Se você não colar um link, ele é gerado automaticamente pelo endereço acima.</div>
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="fmg" style="width:auto;margin:0"> Incluir Google Maps</label>
+<input id="flg" placeholder="Link do Google Maps (opcional)" inputmode="url" autocomplete="off">
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="fmw" style="width:auto;margin:0"> Incluir Waze</label>
+<input id="flw" placeholder="Link do Waze (opcional)" inputmode="url" autocomplete="off">
 <button class="btn" id="fadd">Criar festa</button> <button class="btn s" id="fcancel">Cancelar</button><div class="note" id="fmsg"></div></div>
 <div id="flist"></div>
 <details class="card" id="cardBL"><summary><b>CPFs marcados (lista de bloqueio)</b> <span class="note" id="blcount"></span></summary>
@@ -93,7 +99,7 @@ header .note{width:100%;font-weight:400}
 <b>Novo convidado</b>
 <label>Nome completo</label><input id="nome">
 <label>CPF</label><input id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
-<label>Telefone / e-mail (opcional)</label><input id="contato">
+<label>Telefone / e-mail (obrigatório)</label><input id="contato" placeholder="(47) 99999-9999 ou nome@email.com">
 <label>Tipo de ingresso</label><input id="tipo" value="Normal" placeholder="Normal, VIP, Camarote...">
 <button class="btn" id="gerarBtn">Gerar ingresso</button>
 <div id="gmsg" class="note"></div>
@@ -115,7 +121,7 @@ header .note{width:100%;font-weight:400}
 <button class="btn" id="camBtn">Ativar câmera</button>
 <label class="btn s" style="display:inline-block;margin-left:6px;cursor:pointer">📷 Tirar foto do QR<input id="foto" type="file" accept="image/*" capture="environment" hidden></label>
 <label>Ou digite/cole o código do ingresso</label>
-<input id="manual" placeholder="Ex.: FST-AB12CD">
+<input id="manual" placeholder="Ex.: FSTAB12CD">
 <button class="btn s" id="manBtn">Validar código</button>
 <div id="res"></div>
 </div>
@@ -134,7 +140,7 @@ header .note{width:100%;font-weight:400}
 </section>
 </main>
 </div>
-<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão 12)</span>
+<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão 13)</span>
 <label>E-mail</label><input id="lemail" type="email" autocomplete="username">
 <label>Senha</label><input id="lsenha" type="password" autocomplete="current-password">
 <button class="btn" id="lbtn">Entrar</button><div class="note" id="lmsg"></div></div></div>
@@ -167,7 +173,7 @@ function ask(msg,fn,inp){$('mtxt').textContent=msg;const mi=$('minp');mi.value='
   $('modal').classList.remove('hide');$('mok').onclick=()=>{const v=mi.value.trim();if(inp&&!v)return;$('modal').classList.add('hide');fn(v)};$('mno').onclick=()=>$('modal').classList.add('hide')}
 let who='',me='',nivel='administrador',BL=new Map(),unsubB=null,unsubU=null;
 const isDono=()=>!DB||nivel==='proprietario';
-function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão 12'}
+function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão 13'}
 const dashOn=()=>cur&&!$('dash').classList.contains('hide');
 const tcol=()=>DB?DB.collection('festas/'+cur+'/tickets'):null;
 /* ===== CONFIGURAÇÃO DO FIREBASE: cole aqui os dados do seu projeto (veja o tutorial) ===== */
@@ -339,14 +345,25 @@ function validCPF(c){c=c.replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c)
   for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=c[i]*(t+1-i);if((s*10%11)%10!=c[t])return false}return true}
 $('cpf').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
   v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.value=v};
-function code(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return 'FST-'+s}
+function code(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return 'FST'+s}
+const contatoOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)||(v=>v.length>=10&&v.length<=13)(v.replace(/\D/g,''));
 const cpfN=c=>String(c||'').replace(/\D/g,'');
-function readEnd(){return{cep:$('fcep').value.trim(),rua:$('frua').value.trim(),numero:$('fnum').value.trim(),complemento:$('fcompl').value.trim(),bairro:$('fbairro').value.trim(),cidade:$('fcidade').value.trim(),uf:$('fuf').value.trim().toUpperCase()}}
-function fillEnd(f){$('fcep').value=f.cep||'';$('frua').value=f.rua||'';$('fnum').value=f.numero||'';$('fcompl').value=f.complemento||'';$('fbairro').value=f.bairro||'';$('fcidade').value=f.cidade||'';$('fuf').value=f.uf||'';$('fcepmsg').textContent=''}
+function readEnd(){return{cep:$('fcep').value.trim(),rua:$('frua').value.trim(),numero:$('fnum').value.trim(),complemento:$('fcompl').value.trim(),bairro:$('fbairro').value.trim(),cidade:$('fcidade').value.trim(),uf:$('fuf').value.trim().toUpperCase(),mapaG:$('fmg').checked,linkG:$('flg').value.trim(),mapaW:$('fmw').checked,linkW:$('flw').value.trim()}}
+function fillEnd(f){$('fcep').value=f.cep||'';$('frua').value=f.rua||'';$('fnum').value=f.numero||'';$('fcompl').value=f.complemento||'';$('fbairro').value=f.bairro||'';$('fcidade').value=f.cidade||'';$('fuf').value=f.uf||'';$('fmg').checked=!!f.mapaG;$('flg').value=f.linkG||'';$('fmw').checked=!!f.mapaW;$('flw').value=f.linkW||'';$('fcepmsg').textContent=''}
 function clearEnd(){fillEnd({})}
 function validaEnd(){const e=readEnd();
   if(e.cep&&e.cep.replace(/\D/g,'').length!==8)return 'CEP inválido. Digite os 8 números ou deixe em branco.';
-  if(e.uf&&!/^[A-Z]{2}$/.test(e.uf))return 'UF inválida. Use 2 letras (ex.: SP).';return ''}
+  if(e.uf&&!/^[A-Z]{2}$/.test(e.uf))return 'UF inválida. Use 2 letras (ex.: SP).';
+  for(const [on,l,n] of [[e.mapaG,e.linkG,'Google Maps'],[e.mapaW,e.linkW,'Waze']]){
+    if(l&&!/^https?:\/\/\S+$/i.test(l))return 'O link do '+n+' deve começar com http:// ou https://';
+    if(on&&!l&&!mapQuery(e))return 'Para gerar o link do '+n+' preencha o endereço (ou cole um link).'}
+  return ''}
+function mapQuery(f){let q=[(f.rua||'')+(f.numero?' '+f.numero:''),f.bairro,f.cidade,f.uf].map(v=>(v||'').trim()).filter(Boolean).join(', ');
+  if(!q&&f.cep)q=f.cep+', Brasil';return encodeURIComponent(q)}
+function mapLinks(f){const o=[];if(!f)return o;const q=mapQuery(f);
+  if(f.mapaG){const u=f.linkG||(q?'https://www.google.com/maps/search/?api=1&query='+q:'');if(u)o.push({nome:'Abrir no Google Maps',url:u,cor:'#1a73e8'})}
+  if(f.mapaW){const u=f.linkW||(q?'https://waze.com/ul?q='+q+'&navigate=yes':'');if(u)o.push({nome:'Abrir no Waze',url:u,cor:'#0b8fb8'})}
+  return o}
 function enderecoTxt(f,semCep){const p=[];
   if(f.rua)p.push(f.rua+(f.numero?', '+f.numero:''));else if(f.numero)p.push('nº '+f.numero);
   if(f.complemento)p.push(f.complemento);if(f.bairro)p.push(f.bairro);
@@ -416,6 +433,9 @@ $('gerarBtn').onclick=async()=>{
   const nome=$('nome').value.trim(),cpf=$('cpf').value.trim(),g=$('gmsg');
   if(!nome)return g.textContent='Informe o nome.';
   if(!validCPF(cpf))return g.textContent='CPF inválido.';
+  {const ct=$('contato').value.trim();
+   if(!ct)return g.textContent='Informe um telefone ou e-mail de contato.';
+   if(!contatoOk(ct))return g.textContent='Contato inválido. Digite um e-mail válido ou um telefone com DDD.'}
   if(CACHE.some(x=>x.cpf===cpf))return g.textContent='Já existe ingresso para este CPF nesta festa.';
   const cn=cpfN(cpf);
   if(BL.has(cn))return g.textContent='🚫 Este CPF está na lista de bloqueio. Ingresso não criado. Fale com o proprietário.';
@@ -432,7 +452,8 @@ function ticketCanvas(t){
   let el=[];
   if(etxt){let ln='';for(const w of etxt.split(' ')){const tr=ln?ln+' '+w:w;if(tmp.measureText(tr).width>680&&ln){el.push(ln);ln=w}else ln=tr}if(ln)el.push(ln)}
   if(el.length>4){el=el.slice(0,4);el[3]=el[3]+'…'}
-  let yy=440;if(dtxt)yy+=90;if(el.length)yy+=44+(el.length-1)*40+46;
+  const LK=mapLinks(curF);
+  let yy=440;if(dtxt)yy+=90;if(el.length)yy+=44+(el.length-1)*40+46;yy+=LK.length*86;
   const top=yy+10,H=top+820;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#14131c';x.fillRect(0,0,W,H);
@@ -448,6 +469,10 @@ function ticketCanvas(t){
   if(dtxt){L('Data e horário da festa',dtxt,y);y+=90}
   if(el.length){x.textAlign='left';x.fillStyle='#9a99ad';x.font='26px sans-serif';x.fillText('Local',60,y);
     x.fillStyle='#f0eff7';x.font='bold 30px sans-serif';el.forEach((ln,i)=>x.fillText(ln,60,y+44+i*40));y+=44+(el.length-1)*40+46}
+  const lkr=[];
+  LK.forEach(k=>{x.fillStyle=k.cor;x.beginPath();if(x.roundRect)x.roundRect(60,y,680,70,16);else x.rect(60,y,680,70);x.fill();
+    x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('📍 '+k.nome,W/2,y+46);
+    lkr.push({url:k.url,x:60,y:y,w:680,h:70});y+=86});
   const d=document.createElement('div');
   new QRCode(d,{text:t.codigo,width:480,height:480,correctLevel:QRCode.CorrectLevel.H});
   const q=d.querySelector('canvas');
@@ -456,30 +481,34 @@ function ticketCanvas(t){
   x.textAlign='center';x.fillStyle='#9a99ad';x.font='26px sans-serif';x.fillText('Código do ingresso',W/2,top+615);
   x.fillStyle='#f0eff7';x.font='bold 60px monospace';x.fillText(t.codigo,W/2,top+690);
   x.fillStyle='#9a99ad';x.font='24px sans-serif';x.fillText('Apresente este QR code na entrada',W/2,top+765);
-  return c;
+  c.links=lkr;return c;
 }
 $('expPng').onclick=()=>{if(lastT)ticketCanvas(lastT).toBlob(b=>salvar('ingresso-'+lastT.codigo+'.png',b),'image/png')};
 $('expPdf').onclick=async()=>{if(!lastT)return;
   try{const c=ticketCanvas(lastT);const {jsPDF}=window.jspdf;
     const p=new jsPDF({unit:'mm',format:[100,c.height/8]});p.addImage(c.toDataURL('image/png'),'PNG',0,0,100,c.height/8);
+    (c.links||[]).forEach(l=>p.link(l.x/8,l.y/8,l.w/8,l.h/8,{url:l.url}));
     await salvar('ingresso-'+lastT.codigo+'.pdf',p.output('blob'))}
   catch(e){toast('Erro ao gerar o PDF: '+(e&&e.message||e))}};
 async function validar(cod){
-  cod=cod.trim().toUpperCase().replace(/\s/g,'').replace(/[–—_]/g,'-');
-  if(/^[A-Z0-9]{6}$/.test(cod))cod='FST-'+cod;
+  cod=cod.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(/^[A-Z0-9]{6}$/.test(cod))cod='FST'+cod;
+  const cands=[cod,'FST-'+cod.slice(3)]; /* 2º formato = ingressos antigos, com hífen */
   const r=$('res');r.className='res wa';r.textContent='Validando '+cod+'…';
   if(curF&&curF.data&&hojeISO()<curF.data){r.className='res er';r.textContent='⛔ Entrada bloqueada: a festa é em '+curF.data.split('-').reverse().join('/')+'. Só é possível validar a partir desse dia.';return}
   try{
     if(DB&&DB.runTransaction){
-      const ref=tcol().doc(cod),now=Date.now();
-      const res=await DB.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists)return{st:'nf'};const d=s.data();
+      const now=Date.now();
+      const res=await DB.runTransaction(async tx=>{let ref=null,s=null;
+        for(const c of cands){const r0=tcol().doc(c),s0=await tx.get(r0);if(s0.exists){ref=r0;s=s0;break}}
+        if(!s)return{st:'nf'};const d=s.data();
         if(d.entrada)return{st:'used',d};tx.update(ref,{entrada:now,entradaPor:who||'organizador'});return{st:'ok',d:{...d,entrada:now,entradaPor:who||'organizador'}}});
       if(res.st==='nf'){r.className='res er';r.textContent='❌ Ingresso não encontrado nesta festa: '+cod;return}
       if(res.st==='used'){r.className='res wa';r.textContent='⚠️ JÁ UTILIZADO — '+res.d.nome+' entrou em '+fmt(res.d.entrada)+(res.d.entradaPor?' (validado por '+res.d.entradaPor+')':'');return}
-      const i=CACHE.findIndex(x=>x.codigo===cod);if(i>=0)CACHE[i]=res.d;if(dashOn())render();
+      const i=CACHE.findIndex(x=>x.codigo===res.d.codigo);if(i>=0)CACHE[i]=res.d;if(dashOn())render();
       r.className='res ok';r.textContent='✅ Liberado: '+res.d.nome+' ('+res.d.tipo+') — '+fmt(res.d.entrada)+' • validado por '+(who||'organizador')+' ✔';return}
-    let t=CACHE.find(x=>String(x.codigo).toUpperCase()===cod);
-    if(!t&&DB){try{const s=await tcol().doc(cod).get();const ex=typeof s.exists==='function'?s.exists():s.exists;t=ex?s.data():null}catch(e){}}
+    let t=CACHE.find(x=>cands.includes(String(x.codigo).toUpperCase()));
+    if(!t&&DB){for(const c of cands){try{const s=await tcol().doc(c).get();const ex=typeof s.exists==='function'?s.exists():s.exists;if(ex){t=s.data();break}}catch(e){}}}
     if(!t){r.className='res er';r.textContent='❌ Ingresso não encontrado nesta festa: '+cod+' ('+CACHE.length+' ingressos carregados'+(DB?'':', modo local: só vê os gerados neste aparelho')+')';return}
     if(t.entrada){r.className='res wa';r.textContent='⚠️ JÁ UTILIZADO — '+t.nome+' entrou em '+fmt(t.entrada);return}
     t={...t,entrada:Date.now(),entradaPor:'este aparelho'};await put(t);let nota=' • salvo só neste aparelho';
