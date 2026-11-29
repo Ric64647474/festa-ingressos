@@ -29,6 +29,7 @@ header{padding:14px 16px;font-weight:700;font-size:18px}
 nav{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
 nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:20px;cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+@media(max-width:600px){nav{flex-wrap:wrap;overflow-x:visible}nav button{padding:7px 12px}}
 main{padding:0 12px 24px;max-width:900px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
@@ -168,6 +169,8 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.4.1',ant:'',titulo:'Aba Versões sempre visível no celular',mud:[
+  ['Corrigido',['O menu de abas agora quebra em mais de uma linha no celular, para a aba “Versões” não ficar escondida do lado direito da tela']]]},
  {v:'1.4.0',ant:'',titulo:'Aba de versões',mud:[
   ['Adicionado',['Aba “Versões”, que mostra a versão atual, as anteriores e o que mudou em cada uma']],
   ['Alterado',['A versão do app passa a ser lida do primeiro item deste histórico (um único lugar para atualizar)']]]},

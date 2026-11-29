@@ -12,7 +12,11 @@ Ela aparece na tela de login, no rodapé do app, na aba "Versões", no diagnóst
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.4.0] — aba de versões (atual)
+## [1.4.1] — aba Versões sempre visível no celular (atual)
+### Corrigido
+- O menu de abas agora quebra em mais de uma linha no celular, para a aba "Versões" não ficar escondida do lado direito da tela.
+
+## [1.4.0] — aba de versões
 ### Adicionado
 - Aba "Versões" no app, com a versão atual e as anteriores e o que mudou em cada uma (a atual vem aberta, as outras recolhidas).
 ### Alterado
