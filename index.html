@@ -94,13 +94,14 @@ header .note{width:100%;font-weight:400}
 <details class="card hide" id="cardUS"><summary><b>Usuários e níveis</b></summary>
 <div class="note" style="margin:6px 0">Proprietário: acesso total. Administrador: tudo, menos excluir festas.</div>
 <div id="uslist"></div></details>
+<details class="card" id="cardVER"><summary><b>Versões do app</b> <span class="note">(versão <span class="appv"></span>)</span></summary>
+<div id="versoes"></div></details>
 </section>
 <div id="appv" class="hide">
 <nav id="nav">
 <button data-t="gerar" class="on">Gerar ingresso</button>
 <button data-t="portaria">Portaria (leitor)</button>
 <button data-t="dash">Dashboard</button>
-<button data-t="versoes">Versões</button>
 </nav>
 <main>
 
@@ -148,7 +149,6 @@ header .note{width:100%;font-weight:400}
 </div>
 
 </section>
-<section id="versoes" class="hide"></section>
 </main>
 </div>
 <div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão <span class="appv"></span>)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
@@ -169,6 +169,9 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.4.2',ant:'',titulo:'Histórico de versões na tela inicial',mud:[
+  ['Corrigido',['O histórico de versões ficava dentro da tela de cada festa e não aparecia sem uma festa criada; agora está na tela inicial, em “Versões do app”']],
+  ['Alterado',['Removida a aba “Versões” de dentro das festas']]]},
  {v:'1.4.1',ant:'',titulo:'Aba Versões sempre visível no celular',mud:[
   ['Corrigido',['O menu de abas agora quebra em mais de uma linha no celular, para a aba “Versões” não ficar escondida do lado direito da tela']]]},
  {v:'1.4.0',ant:'',titulo:'Aba de versões',mud:[
@@ -378,17 +381,17 @@ async function salvar(nome,data){
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['gerar','portaria','dash','versoes'].forEach(s=>$(s).classList.toggle('hide',s!==b.dataset.t));
+  ['gerar','portaria','dash'].forEach(s=>$(s).classList.toggle('hide',s!==b.dataset.t));
   if(b.dataset.t==='dash')render();if(b.dataset.t!=='portaria')stopCam();
 });
 function renderVersoes(){
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  $('versoes').innerHTML='<div class="card"><b>Versões do app</b>'+
-   '<div class="note" style="margin:4px 0 10px">Versão atual: <b>'+esc(APP_VERSION)+'</b>. Numeração semântica: MAIOR (muda a compatibilidade), MENOR (função nova), CORREÇÃO (erro corrigido).</div>'+
+  $('versoes').innerHTML=''+
+   '<div class="note" style="margin:6px 0 10px">Versão atual: <b>'+esc(APP_VERSION)+'</b>. Numeração semântica: MAIOR (muda a compatibilidade), MENOR (função nova), CORREÇÃO (erro corrigido).</div>'+
    CHANGELOG.map((r,i)=>'<details'+(i===0?' open':'')+' style="border-top:1px solid var(--bd);padding:8px 0"><summary style="cursor:pointer"><b>'+esc(r.v)+'</b>'+
     (i===0?' <span style="background:var(--pr);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px">atual</span>':'')+
     ' <span class="note">— '+esc(r.titulo)+(r.ant?' ('+esc(r.ant)+')':'')+'</span></summary>'+
-    r.mud.map(g=>'<div style="margin:8px 0 2px"><b style="font-size:13px">'+esc(g[0])+'</b></div><ul style="margin:0;padding-left:18px">'+g[1].map(t=>'<li style="margin:2px 0">'+esc(t)+'</li>').join('')+'</ul>').join('')+'</details>').join('')+'</div>';
+    r.mud.map(g=>'<div style="margin:8px 0 2px"><b style="font-size:13px">'+esc(g[0])+'</b></div><ul style="margin:0;padding-left:18px">'+g[1].map(t=>'<li style="margin:2px 0">'+esc(t)+'</li>').join('')+'</ul>').join('')+'</details>').join('');
 }
 renderVersoes();
 function validCPF(c){c=c.replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c))return false;

@@ -7,12 +7,18 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 - **CORREÇÃO**: conserto de erro, sem funcionalidade nova.
 
 A versão atual vem do primeiro item da lista `CHANGELOG`, no começo do script do `index.html` (`APP_VERSION`).
-Ela aparece na tela de login, no rodapé do app, na aba "Versões", no diagnóstico de instalação e no nome do cache do service worker.
+Ela aparece na tela de login, no rodapé do app, na seção "Versões do app", no diagnóstico de instalação e no nome do cache do service worker.
 
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.4.1] — aba Versões sempre visível no celular (atual)
+## [1.4.2] — histórico de versões na tela inicial (atual)
+### Corrigido
+- O histórico de versões ficava dentro da tela de cada festa e não aparecia sem uma festa criada. Agora está na tela inicial, em "Versões do app", junto de "CPFs marcados" e "Usuários e níveis".
+### Alterado
+- Removida a aba "Versões" de dentro das festas.
+
+## [1.4.1] — aba Versões sempre visível no celular
 ### Corrigido
 - O menu de abas agora quebra em mais de uma linha no celular, para a aba "Versões" não ficar escondida do lado direito da tela.
 
