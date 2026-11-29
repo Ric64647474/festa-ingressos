@@ -147,10 +147,12 @@ header .note{width:100%;font-weight:400}
 </section>
 </main>
 </div>
-<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão 14)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
+<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão 15)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
 <label>E-mail</label><input id="lemail" type="email" autocomplete="username">
 <label>Senha</label><input id="lsenha" type="password" autocomplete="current-password">
-<button class="btn" id="lbtn">Entrar</button><div class="note" id="lmsg"></div></div></div>
+<button class="btn" id="lbtn">Entrar</button><div class="note" id="lmsg"></div>
+<button class="btn s" id="diagBtn" style="margin:8px 0 0;padding:2px 8px">🔧 Diagnóstico de instalação</button>
+<pre id="diagOut" class="hide note" style="white-space:pre-wrap;word-break:break-all;font-size:11px;margin-top:6px"></pre></div></div>
 <div id="apmodal" class="hide"><div class="card" style="width:100%;max-width:380px"><b>Escolha seu apelido</b>
 <div class="note" style="margin:6px 0">Primeiro acesso. Esse apelido fica ligado a este login <b>para sempre</b> e aparece nos ingressos que você emitir e nas entradas que validar. Não dá para trocar depois.</div>
 <input id="apin" maxlength="20" placeholder="Ex.: Ana, Portaria 1">
@@ -180,7 +182,7 @@ function ask(msg,fn,inp){$('mtxt').textContent=msg;const mi=$('minp');mi.value='
   $('modal').classList.remove('hide');$('mok').onclick=()=>{const v=mi.value.trim();if(inp&&!v)return;$('modal').classList.add('hide');fn(v)};$('mno').onclick=()=>$('modal').classList.add('hide')}
 let who='',me='',nivel='administrador',BL=new Map(),unsubB=null,unsubU=null;
 const isDono=()=>!DB||nivel==='proprietario';
-function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão 14'}
+function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão 15'}
 const dashOn=()=>cur&&!$('dash').classList.contains('hide');
 const tcol=()=>DB?DB.collection('festas/'+cur+'/tickets'):null;
 /* ===== CONFIGURAÇÃO DO FIREBASE: cole aqui os dados do seu projeto (veja o tutorial) ===== */
@@ -592,9 +594,25 @@ $('refresh').onclick=async()=>{
 $('busca').oninput=render;
 $('limpar').onclick=()=>ask('Apagar TODOS os ingressos desta festa? Não dá para desfazer.',async()=>{
   const all=CACHE.slice();for(const t of all)await delT(t.codigo);toast(all.length+' ingressos apagados')});
+/* Diagnóstico de instalação (PWA) */
+$('diagBtn').onclick=async()=>{
+  const o=$('diagOut');o.classList.remove('hide');const L=[];const add=t=>{L.push(t);o.textContent=L.join('\n')};
+  add('Versão 15 | https/seguro: '+isSecureContext+' | já em modo app: '+matchMedia('(display-mode: standalone)').matches);
+  add('Navegador: '+navigator.userAgent);
+  add('Modo desktop ("Versão para computador")? '+(/Android|iPhone|iPad/.test(navigator.userAgent)?'não':'SIM - desative'));
+  add('Página: '+location.href);
+  const ml=document.querySelector('link[rel=manifest]');add('Link do manifesto: '+(ml?ml.href:'NÃO ENCONTRADO'));
+  try{if(ml){const r=await fetch(ml.href,{cache:'no-store'});add('Manifesto: HTTP '+r.status+' ('+r.headers.get('content-type')+')');
+    const m=await r.json();add('Nome: '+m.name+' | display: '+m.display+' | start_url: '+m.start_url+' | scope: '+m.scope);
+    for(const i of m.icons||[]){try{const rr=await fetch(new URL(i.src,ml.href).href,{cache:'no-store'});add('Ícone '+i.sizes+': HTTP '+rr.status+' ('+rr.headers.get('content-type')+')')}catch(e){add('Ícone '+i.sizes+': ERRO '+e.message)}}}}
+  catch(e){add('Manifesto: ERRO '+e.message)}
+  try{const rg=await navigator.serviceWorker.getRegistrations();add('Service worker: '+rg.length+' registro(s) | controla a página: '+!!navigator.serviceWorker.controller+(rg[0]&&rg[0].active?' | estado: '+rg[0].active.state:''))}
+  catch(e){add('Service worker: ERRO '+e.message)}
+  add('Chrome liberou a instalação (beforeinstallprompt): '+bipSeen);
+};
 /* PWA: permite instalar como app */
-let dip=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;document.querySelectorAll('.inst').forEach(b=>b.classList.remove('hide'))});
+let dip=null,bipSeen=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;bipSeen=true;document.querySelectorAll('.inst').forEach(b=>b.classList.remove('hide'))});
 document.querySelectorAll('.inst').forEach(b=>b.onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;document.querySelectorAll('.inst').forEach(x=>x.classList.add('hide'))});
 window.addEventListener('appinstalled',()=>{document.querySelectorAll('.inst').forEach(x=>x.classList.add('hide'));toast('App instalado!')});
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
