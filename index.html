@@ -99,6 +99,7 @@ header .note{width:100%;font-weight:400}
 <button data-t="gerar" class="on">Gerar ingresso</button>
 <button data-t="portaria">Portaria (leitor)</button>
 <button data-t="dash">Dashboard</button>
+<button data-t="versoes">Versões</button>
 </nav>
 <main>
 
@@ -146,9 +147,10 @@ header .note{width:100%;font-weight:400}
 </div>
 
 </section>
+<section id="versoes" class="hide"></section>
 </main>
 </div>
-<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão 16)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
+<div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão <span class="appv"></span>)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
 <label>E-mail</label><input id="lemail" type="email" autocomplete="username">
 <label>Senha</label><input id="lsenha" type="password" autocomplete="current-password">
 <button class="btn" id="lbtn">Entrar</button><div class="note" id="lmsg"></div>
@@ -163,6 +165,31 @@ header .note{width:100%;font-weight:400}
 <button class="btn" id="mok" style="background:var(--er)">Confirmar</button> <button class="btn s" id="mno">Cancelar</button></div></div>
 <div id="toast" class="hide"></div>
 <script>
+/* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
+   Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
+const CHANGELOG=[
+ {v:'1.4.0',ant:'',titulo:'Aba de versões',mud:[
+  ['Adicionado',['Aba “Versões”, que mostra a versão atual, as anteriores e o que mudou em cada uma']],
+  ['Alterado',['A versão do app passa a ser lida do primeiro item deste histórico (um único lugar para atualizar)']]]},
+ {v:'1.3.2',ant:'',titulo:'Versionamento semântico',mud:[
+  ['Alterado',['Numeração passou a ser semântica (MAIOR.MENOR.CORREÇÃO)','A versão aparece no login, no rodapé, no diagnóstico e no nome do cache do service worker']],
+  ['Adicionado',['Arquivo CHANGELOG.md com todo o histórico']]]},
+ {v:'1.3.1',ant:'antiga versão 16',titulo:'Correção da instalação no celular',mud:[
+  ['Corrigido',['Se uma VPN ou bloqueador de anúncios remover o link do manifesto da página, o app o recoloca sozinho e a instalação volta a funcionar']],
+  ['Alterado',['Diagnóstico de instalação mais completo (tags da página e HTML recebido da rede)']]]},
+ {v:'1.3.0',ant:'antiga versão 15',titulo:'Diagnóstico de instalação',mud:[
+  ['Adicionado',['Botão “Diagnóstico de instalação” na tela de login (manifesto, ícones, service worker e modo computador)']]]},
+ {v:'1.2.0',ant:'antiga versão 14',titulo:'App instalável (PWA)',mud:[
+  ['Adicionado',['Instalação como app no PC e no celular (manifest.json, service worker e ícones)','Botão “Instalar app” no login e no topo, quando o navegador libera a instalação']],
+  ['Alterado',['Manifesto renomeado de manifest.webmanifest para manifest.json','Service worker “rede primeiro”: sempre busca a versão mais nova e só usa o cache sem internet']]]},
+ {v:'1.1.0',ant:'antiga versão 13',titulo:'Contato obrigatório, novo código e mapas',mud:[
+  ['Adicionado',['Link do local nas festas, com opção de Google Maps e Waze (gerado pelo endereço ou colado por você)','Botões de mapa no ingresso exportado: clicáveis no PDF e visuais no PNG']],
+  ['Alterado',['Telefone ou e-mail de contato agora é obrigatório ao gerar o ingresso, com validação de formato','Código do ingresso passou de FST-XXXXXX para FSTXXXXXX; a portaria aceita com ou sem hífen e os ingressos antigos continuam válidos']]]},
+ {v:'1.0.0',ant:'antigas versões até a 12',titulo:'Versão base',mud:[
+  ['Funcionalidades',['Várias festas ao mesmo tempo, com data obrigatória (sem data passada), horário opcional e endereço por CEP ou digitado','Ingressos com QR code por convidado (nome, CPF e contato) e leitura na portaria por vários organizadores ao mesmo tempo','Validação bloqueada antes do dia da festa','Registro de quem emitiu e de quem validou, com apelido permanente definido no primeiro login','Login por e-mail e senha (Firebase) e dois níveis de usuário (proprietário e administrador), com tela “Usuários”','Dashboard geral, exclusão individual de ingressos, apagar tudo e edição dos dados da festa','Marcação de CPFs para blacklist','Na antiga versão 8: removido o botão Exportar CSV e adicionada a coluna Contato no dashboard']]]}
+];
+const APP_VERSION=CHANGELOG[0].v;
+document.querySelectorAll('.appv').forEach(e=>e.textContent=APP_VERSION);
 const KEY='festas_v2';
 const $=id=>document.getElementById(id);
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR'):'—';
@@ -183,7 +210,7 @@ function ask(msg,fn,inp){$('mtxt').textContent=msg;const mi=$('minp');mi.value='
   $('modal').classList.remove('hide');$('mok').onclick=()=>{const v=mi.value.trim();if(inp&&!v)return;$('modal').classList.add('hide');fn(v)};$('mno').onclick=()=>$('modal').classList.add('hide')}
 let who='',me='',nivel='administrador',BL=new Map(),unsubB=null,unsubU=null;
 const isDono=()=>!DB||nivel==='proprietario';
-function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão 16'}
+function setStatus(){$('st').textContent=(DB?'🟢 Online e sincronizado'+(who?' • '+who+' ('+(isDono()?'proprietário':'administrador')+')':''):'🟠 Modo local (só neste aparelho)')+' • versão '+APP_VERSION}
 const dashOn=()=>cur&&!$('dash').classList.contains('hide');
 const tcol=()=>DB?DB.collection('festas/'+cur+'/tickets'):null;
 /* ===== CONFIGURAÇÃO DO FIREBASE: cole aqui os dados do seu projeto (veja o tutorial) ===== */
@@ -348,9 +375,19 @@ async function salvar(nome,data){
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['gerar','portaria','dash'].forEach(s=>$(s).classList.toggle('hide',s!==b.dataset.t));
+  ['gerar','portaria','dash','versoes'].forEach(s=>$(s).classList.toggle('hide',s!==b.dataset.t));
   if(b.dataset.t==='dash')render();if(b.dataset.t!=='portaria')stopCam();
 });
+function renderVersoes(){
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('versoes').innerHTML='<div class="card"><b>Versões do app</b>'+
+   '<div class="note" style="margin:4px 0 10px">Versão atual: <b>'+esc(APP_VERSION)+'</b>. Numeração semântica: MAIOR (muda a compatibilidade), MENOR (função nova), CORREÇÃO (erro corrigido).</div>'+
+   CHANGELOG.map((r,i)=>'<details'+(i===0?' open':'')+' style="border-top:1px solid var(--bd);padding:8px 0"><summary style="cursor:pointer"><b>'+esc(r.v)+'</b>'+
+    (i===0?' <span style="background:var(--pr);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px">atual</span>':'')+
+    ' <span class="note">— '+esc(r.titulo)+(r.ant?' ('+esc(r.ant)+')':'')+'</span></summary>'+
+    r.mud.map(g=>'<div style="margin:8px 0 2px"><b style="font-size:13px">'+esc(g[0])+'</b></div><ul style="margin:0;padding-left:18px">'+g[1].map(t=>'<li style="margin:2px 0">'+esc(t)+'</li>').join('')+'</ul>').join('')+'</details>').join('')+'</div>';
+}
+renderVersoes();
 function validCPF(c){c=c.replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c))return false;
   for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=c[i]*(t+1-i);if((s*10%11)%10!=c[t])return false}return true}
 $('cpf').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
@@ -598,7 +635,7 @@ $('limpar').onclick=()=>ask('Apagar TODOS os ingressos desta festa? Não dá par
 /* Diagnóstico de instalação (PWA) */
 $('diagBtn').onclick=async()=>{
   const o=$('diagOut');o.classList.remove('hide');const L=[];const add=t=>{L.push(t);o.textContent=L.join('\n')};
-  add('Versão 16 | https/seguro: '+isSecureContext+' | já em modo app: '+matchMedia('(display-mode: standalone)').matches);
+  add('Versão '+APP_VERSION+' | https/seguro: '+isSecureContext+' | já em modo app: '+matchMedia('(display-mode: standalone)').matches);
   add('Navegador: '+navigator.userAgent);
   add('Modo desktop ("Versão para computador")? '+(/Android|iPhone|iPad/.test(navigator.userAgent)?'não':'SIM - desative'));
   add('Página: '+location.href);
@@ -619,7 +656,7 @@ let dip=null,bipSeen=false;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;bipSeen=true;document.querySelectorAll('.inst').forEach(b=>b.classList.remove('hide'))});
 document.querySelectorAll('.inst').forEach(b=>b.onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;document.querySelectorAll('.inst').forEach(x=>x.classList.add('hide'))});
 window.addEventListener('appinstalled',()=>{document.querySelectorAll('.inst').forEach(x=>x.classList.add('hide'));toast('App instalado!')});
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v='+APP_VERSION).catch(()=>{}));
 </script>
 </body>
 </html>

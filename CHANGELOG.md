@@ -1,0 +1,59 @@
+# Changelog — Festa • Ingressos
+
+Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`):
+
+- **MAIOR**: mudança que quebra a compatibilidade (ex.: muda a estrutura dos dados no Firebase de forma que versões antigas deixem de funcionar).
+- **MENOR**: funcionalidade nova, compatível com o que já existia.
+- **CORREÇÃO**: conserto de erro, sem funcionalidade nova.
+
+A versão atual vem do primeiro item da lista `CHANGELOG`, no começo do script do `index.html` (`APP_VERSION`).
+Ela aparece na tela de login, no rodapé do app, na aba "Versões", no diagnóstico de instalação e no nome do cache do service worker.
+
+> Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
+> indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
+
+## [1.4.0] — aba de versões (atual)
+### Adicionado
+- Aba "Versões" no app, com a versão atual e as anteriores e o que mudou em cada uma (a atual vem aberta, as outras recolhidas).
+### Alterado
+- A versão do app passa a ser lida do primeiro item da lista `CHANGELOG`, dentro do `index.html`. Para lançar uma versão nova, basta acrescentar um item no topo dessa lista e uma entrada neste arquivo.
+
+## [1.3.2] — versionamento semântico
+### Alterado
+- Numeração passou a ser semântica, com um único `APP_VERSION` usado na tela de login, no rodapé, no diagnóstico e no cache do service worker.
+- Adicionado este `CHANGELOG.md`.
+
+## [1.3.1] — antiga versão 16
+### Corrigido
+- Se algo (VPN, bloqueador de anúncios) remover o link do manifesto da página, o app o recoloca sozinho, permitindo a instalação no celular.
+### Alterado
+- Diagnóstico de instalação mais completo: mostra as tags `<link>` da página e se o HTML recebido da rede contém o link do manifesto.
+
+## [1.3.0] — antiga versão 15
+### Adicionado
+- Botão "🔧 Diagnóstico de instalação" na tela de login (manifesto, ícones, service worker, modo computador).
+
+## [1.2.0] — antiga versão 14
+### Adicionado
+- App instalável (PWA): `manifest.json`, `sw.js` e ícones (192, 512 e maskable).
+- Botão "⬇️ Instalar app" no login e no topo, exibido quando o navegador libera a instalação.
+### Alterado
+- Manifesto renomeado de `manifest.webmanifest` para `manifest.json`, para ser entregue corretamente pelo GitHub Pages.
+- Service worker "rede primeiro": sempre busca a versão mais nova e só usa o cache sem internet.
+
+## [1.1.0] — antiga versão 13
+### Adicionado
+- Link do local nas festas, com opções de Google Maps e Waze (gerado pelo endereço ou colado pelo organizador). Aparece como botões clicáveis no PDF do ingresso e como botões visuais no PNG.
+### Alterado
+- Telefone/e-mail de contato agora é obrigatório ao gerar o ingresso (com validação de formato).
+- Código do ingresso passou de `FST-XXXXXX` para `FSTXXXXXX`. A portaria aceita com ou sem hífen, e os ingressos antigos continuam válidos.
+
+## [1.0.0] — antiga versão 12 (base)
+### Funcionalidades
+- Várias festas simultâneas, com data obrigatória (sem data passada), horário opcional e endereço (por CEP ou digitado).
+- Ingressos com QR code por convidado (nome, CPF e contato); leitura na portaria por vários organizadores ao mesmo tempo; validação bloqueada antes do dia da festa.
+- Registro de quem emitiu e quem validou, usando apelido permanente definido no primeiro login.
+- Login por e-mail e senha (Firebase), exigido a cada recarga; dois níveis de usuário (proprietário e administrador) com tela "Usuários".
+- Dashboard geral, exclusão individual de ingressos, apagar tudo e edição dos dados da festa.
+- Marcação de CPFs para blacklist.
+- Antiga versão 8: removido o botão Exportar CSV e adicionada a coluna Contato no dashboard.
