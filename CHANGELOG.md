@@ -12,7 +12,14 @@ Ela aparece na tela de login, no rodapé do app, na seção "Versões do app", n
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.7.0] — multas vinculadas ao convidado (atual)
+## [1.8.0] — aviso de multa ao gerar ingresso (atual)
+### Adicionado
+- Ao gerar um ingresso, se o CPF, o e-mail ou o telefone tiver multa pendente, o app mostra um aviso com o valor, os motivos e regras quebradas, a festa em que a multa foi gerada e quem a registrou.
+- No aviso dá para "Seguir com o ingresso" ou "Cancelar" a emissão (Cancelar mantém os dados digitados no formulário).
+### Alterado
+- O cartão da multa passou a mostrar a festa em que ela foi gerada, com a data.
+
+## [1.7.0] — multas vinculadas ao convidado
 ### Adicionado
 - Registro de multa em "Mais informações", com valor e motivo: texto livre e/ou marcando a regra da festa que foi quebrada (a lista de regras só aparece quando a festa tem regras).
 - A multa fica vinculada ao CPF, ao e-mail e ao telefone do convidado e aparece em qualquer ingresso, de qualquer festa, que tenha um desses dados.

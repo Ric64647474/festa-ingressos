@@ -168,6 +168,9 @@ header .note{width:100%;font-weight:400}
 <input id="apin" maxlength="20" placeholder="Ex.: Ana, Portaria 1">
 <button class="btn" id="apok">Salvar apelido</button> <button class="btn s" id="apsair">Sair</button>
 <div class="note" id="apmsg"></div></div></div>
+<div id="avmodal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:66;padding:16px;overflow:auto">
+<div class="card" style="max-width:480px;margin:30px auto"><b style="font-size:17px">⚠️ Multa pendente</b><div id="avbody"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="avseg" style="margin:0">Seguir com o ingresso</button><button class="btn s" id="avcanc" style="margin:0">Cancelar</button></div></div></div>
 <div id="modal" class="hide"><div class="card" style="max-width:380px"><div id="mtxt" style="margin-bottom:6px"></div><input id="minp" class="hide" style="margin-bottom:6px">
 <button class="btn" id="mok" style="background:var(--er)">Confirmar</button> <button class="btn s" id="mno">Cancelar</button></div></div>
 <div id="toast" class="hide"></div>
@@ -175,6 +178,9 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.8.0',ant:'',titulo:'Aviso de multa ao gerar ingresso',mud:[
+  ['Adicionado',['Ao gerar um ingresso, se o CPF, o e-mail ou o telefone tiver multa pendente, o app mostra um aviso com o valor, os motivos e regras quebradas, a festa em que a multa foi gerada e quem a registrou','No aviso dá para “Seguir com o ingresso” ou “Cancelar” a emissão']],
+  ['Alterado',['O cartão da multa passou a mostrar a festa em que ela foi gerada (com a data)']]]},
  {v:'1.7.0',ant:'',titulo:'Multas vinculadas ao convidado',mud:[
   ['Adicionado',['Registro de multa em “Mais informações”, com valor e motivo (escrito e/ou marcando a regra da festa que foi quebrada, quando a festa tem regras)','A multa fica vinculada ao CPF, ao e-mail e ao telefone do convidado e aparece em qualquer ingresso, de qualquer festa, que tenha um desses dados','Marcar a multa como paga (qualquer organizador) e excluir multa (só o proprietário)','Selo “💰 multa” no dashboard quando o convidado tem multa pendente']],
   ['Alterado',['Usa uma coleção nova no Firebase chamada “multas”: é preciso acrescentar a regra dela no Firestore antes de usar online']]]},
@@ -518,6 +524,8 @@ $('gerarBtn').onclick=async()=>{
   if(CACHE.some(x=>x.cpf===cpf))return g.textContent='Já existe ingresso para este CPF nesta festa.';
   const cn=cpfN(cpf);
   if(BL.has(cn))return g.textContent='🚫 Este CPF está na lista de bloqueio. Ingresso não criado. Fale com o proprietário.';
+  const pend=multasDe(keyOf({cpf,email:$('email').value.trim(),telefone:$('telefone').value.trim()})).filter(x=>x.m.status!=='paga');
+  if(pend.length&&!(await avisoMultas(pend,nome))){g.textContent='Emissão cancelada: o convidado tem multa pendente.';return}
   let c;do{c=code()}while(CACHE.some(x=>x.codigo===c));
   const t={codigo:c,nome,cpf,cpfNum:cn,telefone:$('telefone').value.trim(),email:$('email').value.trim(),tipo:$('tipo').value.trim()||'Normal',criado:Date.now(),emitidoPor:who||'este aparelho',entrada:null};
   try{await put(t);g.textContent='Ingresso gerado!';showTicket(t);['nome','cpf','telefone','email'].forEach(i=>$(i).value='')}
@@ -678,6 +686,22 @@ const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL
 const pendTotal=L=>L.filter(x=>x.m.status!=='paga').reduce((a,x)=>a+(Number(x.m.valor)||0),0);
 function parseValor(v){v=String(v||'').trim().replace(/[^\d.,]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:NaN}
 function multaTag(t){const p=pendTotal(multasDe(keyOf(t)));return p>0?' <span class="tag t-wa">💰 multa '+brl(p)+'</span>':''}
+function multaCard(m,via,acoes){
+  const f=m.festa&&m.festa.nome?esc(m.festa.nome)+(m.festa.data?' ('+esc(m.festa.data.split('-').reverse().join('/'))+')':''):'—';
+  return '<div class="card" style="margin:8px 0;padding:10px"><div><b>'+brl(m.valor)+'</b> <span class="tag '+(m.status==='paga'?'t-ok':'t-wa')+'">'+(m.status==='paga'?'Paga':'Pendente')+'</span></div>'+
+   '<div style="margin-top:4px;word-break:break-word">'+(m.regras&&m.regras.length?'<b>Regras quebradas:</b><ul style="margin:2px 0;padding-left:18px">'+m.regras.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+(m.motivo?'<b>Motivo:</b> '+esc(m.motivo):'')+'</div>'+
+   '<div style="margin-top:4px"><b>Festa em que foi gerada:</b> '+f+'</div>'+
+   '<div class="note" style="margin-top:4px">Vinculada por '+esc(via.join(', '))+' • registrada por '+esc(m.por||'—')+' em '+fmt(m.em)+(m.status==='paga'?' • paga em '+fmt(m.pagaEm)+(m.pagaPor?' por '+esc(m.pagaPor):''):'')+'</div>'+
+   (acoes?'<div style="margin-top:6px">'+(m.status==='paga'?'':'<button class="btn s" style="margin:0 6px 0 0;padding:4px 8px" data-mp="'+esc(m.id)+'">Marcar como paga</button>')+(isDono()?'<button class="btn s" style="margin:0;padding:4px 8px;color:var(--er);border-color:var(--er)" data-md="'+esc(m.id)+'">Excluir multa</button>':'')+'</div>':'')+'</div>'}
+/* aviso antes de gerar um ingresso para quem tem multa pendente: devolve true (seguir) ou false (cancelar) */
+function avisoMultas(ML,nome){return new Promise(res=>{
+  const pt=pendTotal(ML),n=ML.length;
+  $('avbody').innerHTML='<div class="note" style="margin:6px 0 8px"><b>'+esc(nome)+'</b> tem '+n+(n>1?' multas pendentes':' multa pendente')+' (total '+brl(pt)+'), vinculada'+(n>1?'s':'')+' ao CPF, e-mail ou telefone informado.</div>'+ML.map(x=>multaCard(x.m,x.via,false)).join('');
+  const fim=v=>{$('avmodal').classList.add('hide');$('avseg').onclick=null;$('avcanc').onclick=null;res(v)};
+  $('avseg').onclick=()=>fim(true);$('avcanc').onclick=()=>fim(false);
+  $('avmodal').classList.remove('hide');$('avmodal').scrollTop=0})}
+$('avmodal').onclick=e=>{if(e.target===$('avmodal'))$('avcanc').click()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('avmodal').classList.contains('hide'))$('avcanc').click()});
 function refreshInfo(){const f=$('mform');if(infoCur&&!$('imodal').classList.contains('hide')&&(!f||f.classList.contains('hide')))infoIngresso(CACHE.find(x=>x.codigo===infoCur.codigo)||infoCur)}
 async function salvarMulta(t,regras){
   const msg=$('mmsg'),sel=[...document.querySelectorAll('.mreg:checked')].map(c=>regras[+c.value]),mot=$('mmot').value.trim(),val=parseValor($('mval').value);
@@ -709,11 +733,7 @@ function infoIngresso(t){
    ['Criado em',fmt(t.criado)],['Emitido por',t.emitidoPor||'—'],
    ['Entrada',t.entrada?fmt(t.entrada):'Pendente (ainda não entrou)'],['Validado por',t.entradaPor||'—']];
   const ML=multasDe(keyOf(t)),pt=pendTotal(ML),regras=((curF&&curF.regras)||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  const mh=ML.length?ML.map(({m,via})=>'<div class="card" style="margin:8px 0;padding:10px"><div><b>'+brl(m.valor)+'</b> <span class="tag '+(m.status==='paga'?'t-ok':'t-wa')+'">'+(m.status==='paga'?'Paga':'Pendente')+'</span></div>'+
-    '<div style="margin-top:4px;word-break:break-word">'+(m.regras&&m.regras.length?'<b>Regras quebradas:</b><ul style="margin:2px 0;padding-left:18px">'+m.regras.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+(m.motivo?'<b>Motivo:</b> '+esc(m.motivo):'')+'</div>'+
-    '<div class="note" style="margin-top:4px">Vinculada por '+esc(via.join(', '))+' • '+(m.festa&&m.festa.nome?esc(m.festa.nome)+' • ':'')+'registrada por '+esc(m.por||'—')+' em '+fmt(m.em)+(m.status==='paga'?' • paga em '+fmt(m.pagaEm)+(m.pagaPor?' por '+esc(m.pagaPor):''):'')+'</div>'+
-    '<div style="margin-top:6px">'+(m.status==='paga'?'':'<button class="btn s" style="margin:0 6px 0 0;padding:4px 8px" data-mp="'+esc(m.id)+'">Marcar como paga</button>')+(isDono()?'<button class="btn s" style="margin:0;padding:4px 8px;color:var(--er);border-color:var(--er)" data-md="'+esc(m.id)+'">Excluir multa</button>':'')+'</div></div>').join('')
-    :'<div class="note" style="margin:6px 0">Nenhuma multa vinculada a este CPF, e-mail ou telefone.</div>';
+  const mh=ML.length?ML.map(({m,via})=>multaCard(m,via,true)).join(''):'<div class="note" style="margin:6px 0">Nenhuma multa vinculada a este CPF, e-mail ou telefone.</div>';
   const form='<button class="btn s" id="mnova" style="margin:6px 0">+ Registrar multa</button>'+
     '<div id="mform" class="hide"><div class="note">A multa fica vinculada ao CPF, ao e-mail e ao telefone deste convidado.</div>'+
     (regras.length?'<div class="note" style="margin-top:8px"><b>Regras da festa</b> (marque a que foi quebrada)</div>'+regras.map((r,i)=>'<label style="display:flex;gap:8px;align-items:flex-start;color:var(--tx);margin:4px 0"><input type="checkbox" class="mreg" value="'+i+'" style="width:auto;margin:3px 0 0"><span>'+esc(r)+'</span></label>').join(''):'')+
