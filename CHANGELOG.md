@@ -12,7 +12,20 @@ Ela aparece na tela de login, no rodapé do app, na seção "Versões do app", n
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.4.2] — histórico de versões na tela inicial (atual)
+## [1.6.0] — dashboard mais enxuto e "Mais informações" (atual)
+### Alterado
+- Dashboard sem as colunas E-mail, Tipo e Criado em, para a tabela ficar mais curta.
+### Adicionado
+- Botão "Mais informações" em cada ingresso, que abre uma janela com todos os dados dele: código, nome, CPF, telefone, e-mail, tipo, festa, criado em, emitido por, entrada e validado por.
+
+## [1.5.0] — e-mail e telefone separados e regras da festa
+### Alterado
+- E-mail e telefone agora são campos separados e os dois são obrigatórios ao gerar o ingresso, cada um com validação de formato.
+- No dashboard, a coluna Contato foi dividida em Telefone e E-mail. Ingressos antigos (que tinham um único campo "contato") continuam aparecendo na coluna certa.
+### Adicionado
+- Campo "Regras / termos de conduta" em cada festa. Quando preenchido, o ingresso exportado mostra o aviso "Na compra deste ingresso você concorda com os termos de conduta desta festa" e as regras abaixo dele.
+
+## [1.4.2] — histórico de versões na tela inicial
 ### Corrigido
 - O histórico de versões ficava dentro da tela de cada festa e não aparecia sem uma festa criada. Agora está na tela inicial, em "Versões do app", junto de "CPFs marcados" e "Usuários e níveis".
 ### Alterado

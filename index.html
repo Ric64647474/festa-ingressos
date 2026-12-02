@@ -33,7 +33,7 @@ nav button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
 main{padding:0 12px 24px;max-width:900px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
-input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+input,textarea{width:100%;font-family:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
 .btn{background:var(--pr);color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:15px;margin-top:10px}
 .btn.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
@@ -81,6 +81,9 @@ header .note{width:100%;font-weight:400}
 <input id="flg" placeholder="Link do Google Maps (opcional)" inputmode="url" autocomplete="off">
 <label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="fmw" style="width:auto;margin:0"> Incluir Waze</label>
 <input id="flw" placeholder="Link do Waze (opcional)" inputmode="url" autocomplete="off">
+<label>Regras / termos de conduta da festa (opcional)</label>
+<div class="note">Se preencher, o ingresso exportado mostra o aviso “Na compra deste ingresso você concorda com os termos de conduta desta festa” e, logo abaixo, as regras escritas aqui.</div>
+<textarea id="freg" rows="4" maxlength="600" placeholder="Ex.: Proibido entrar com bebidas. Menores de 18 anos só acompanhados."></textarea>
 <button class="btn" id="fadd">Criar festa</button> <button class="btn s" id="fcancel">Cancelar</button><div class="note" id="fmsg"></div></div>
 <div id="flist"></div>
 <details class="card" id="cardBL"><summary><b>CPFs marcados (lista de bloqueio)</b> <span class="note" id="blcount"></span></summary>
@@ -110,7 +113,8 @@ header .note{width:100%;font-weight:400}
 <b>Novo convidado</b>
 <label>Nome completo</label><input id="nome">
 <label>CPF</label><input id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
-<label>Telefone / e-mail (obrigatório)</label><input id="contato" placeholder="(47) 99999-9999 ou nome@email.com">
+<label>Telefone (obrigatório)</label><input id="telefone" type="tel" inputmode="tel" placeholder="(47) 99999-9999" autocomplete="off">
+<label>E-mail (obrigatório)</label><input id="email" type="email" inputmode="email" placeholder="nome@email.com" autocomplete="off">
 <label>Tipo de ingresso</label><input id="tipo" value="Normal" placeholder="Normal, VIP, Camarote...">
 <button class="btn" id="gerarBtn">Gerar ingresso</button>
 <div id="gmsg" class="note"></div>
@@ -141,15 +145,17 @@ header .note{width:100%;font-weight:400}
 <section id="dash" class="hide">
 <div class="grid" id="kpis"></div>
 <div class="card" style="margin-top:12px">
-<input id="busca" placeholder="Buscar por nome, CPF, contato ou código">
+<input id="busca" placeholder="Buscar por nome, CPF, e-mail, telefone ou código">
 <button class="btn s" id="refresh" style="margin:6px 0">Atualizar agora</button><div class="note" id="sync"></div>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Nome</th><th>CPF</th><th>Contato</th><th>Tipo</th><th>Criado em</th><th>Emitido por</th><th>Entrada</th><th>Validado por</th><th></th><th></th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Código</th><th>Nome</th><th>CPF</th><th>Telefone</th><th>Emitido por</th><th>Entrada</th><th>Validado por</th><th></th><th></th><th></th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 
 <button class="btn s" id="limpar" style="color:var(--er);border-color:var(--er)">Apagar tudo</button>
 </div>
 
 </section>
 </main>
+<div id="imodal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;padding:16px;overflow:auto">
+<div class="card" style="max-width:480px;margin:40px auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Informações do ingresso</b><button class="btn s" id="iclose" style="margin:0;padding:4px 10px">Fechar</button></div><div id="ibody"></div></div></div>
 </div>
 <div id="login"><div class="card" style="width:100%;max-width:360px"><b>🎉 Acesso dos organizadores</b> <span class="note">(versão <span class="appv"></span>)</span> <button class="btn s hide inst" style="margin:0 0 0 6px;padding:2px 8px">⬇️ Instalar app</button>
 <label>E-mail</label><input id="lemail" type="email" autocomplete="username">
@@ -169,6 +175,12 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.6.0',ant:'',titulo:'Dashboard mais enxuto e “Mais informações”',mud:[
+  ['Alterado',['Dashboard sem as colunas E-mail, Tipo e Criado em, para a tabela ficar mais curta']],
+  ['Adicionado',['Botão “Mais informações” em cada ingresso, que abre uma janela com todos os dados dele (código, nome, CPF, telefone, e-mail, tipo, festa, criado em, emitido por, entrada e validado por)']]]},
+ {v:'1.5.0',ant:'',titulo:'E-mail e telefone separados e regras da festa',mud:[
+  ['Alterado',['E-mail e telefone agora são campos separados e os dois são obrigatórios ao gerar o ingresso (cada um com validação de formato)','No dashboard, a coluna Contato foi dividida em Telefone e E-mail; ingressos antigos continuam aparecendo na coluna certa']],
+  ['Adicionado',['Campo “Regras / termos de conduta” em cada festa','Quando a festa tem regras, o ingresso exportado mostra o aviso “Na compra deste ingresso você concorda com os termos de conduta desta festa” e as regras']]]},
  {v:'1.4.2',ant:'',titulo:'Histórico de versões na tela inicial',mud:[
   ['Corrigido',['O histórico de versões ficava dentro da tela de cada festa e não aparecia sem uma festa criada; agora está na tela inicial, em “Versões do app”']],
   ['Alterado',['Removida a aba “Versões” de dentro das festas']]]},
@@ -399,10 +411,15 @@ function validCPF(c){c=c.replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c)
 $('cpf').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
   v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.value=v};
 function code(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return 'FST'+s}
-const contatoOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)||(v=>v.length>=10&&v.length<=13)(v.replace(/\D/g,''));
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const telOk=v=>{const n=v.replace(/\D/g,'');return n.length>=10&&n.length<=13};
+/* ingressos antigos tinham um único campo "contato": aproveita para mostrar na coluna certa */
+const emailOf=t=>t.email||(t.contato&&t.contato.includes('@')?t.contato:'');
+const telOf=t=>t.telefone||(t.contato&&!t.contato.includes('@')?t.contato:'');
+const contOf=t=>[emailOf(t),telOf(t)].filter(Boolean).join(' • ');
 const cpfN=c=>String(c||'').replace(/\D/g,'');
-function readEnd(){return{cep:$('fcep').value.trim(),rua:$('frua').value.trim(),numero:$('fnum').value.trim(),complemento:$('fcompl').value.trim(),bairro:$('fbairro').value.trim(),cidade:$('fcidade').value.trim(),uf:$('fuf').value.trim().toUpperCase(),mapaG:$('fmg').checked,linkG:$('flg').value.trim(),mapaW:$('fmw').checked,linkW:$('flw').value.trim()}}
-function fillEnd(f){$('fcep').value=f.cep||'';$('frua').value=f.rua||'';$('fnum').value=f.numero||'';$('fcompl').value=f.complemento||'';$('fbairro').value=f.bairro||'';$('fcidade').value=f.cidade||'';$('fuf').value=f.uf||'';$('fmg').checked=!!f.mapaG;$('flg').value=f.linkG||'';$('fmw').checked=!!f.mapaW;$('flw').value=f.linkW||'';$('fcepmsg').textContent=''}
+function readEnd(){return{cep:$('fcep').value.trim(),rua:$('frua').value.trim(),numero:$('fnum').value.trim(),complemento:$('fcompl').value.trim(),bairro:$('fbairro').value.trim(),cidade:$('fcidade').value.trim(),uf:$('fuf').value.trim().toUpperCase(),regras:$('freg').value.trim(),mapaG:$('fmg').checked,linkG:$('flg').value.trim(),mapaW:$('fmw').checked,linkW:$('flw').value.trim()}}
+function fillEnd(f){$('fcep').value=f.cep||'';$('frua').value=f.rua||'';$('fnum').value=f.numero||'';$('fcompl').value=f.complemento||'';$('fbairro').value=f.bairro||'';$('fcidade').value=f.cidade||'';$('fuf').value=f.uf||'';$('freg').value=f.regras||'';$('fmg').checked=!!f.mapaG;$('flg').value=f.linkG||'';$('fmw').checked=!!f.mapaW;$('flw').value=f.linkW||'';$('fcepmsg').textContent=''}
 function clearEnd(){fillEnd({})}
 function validaEnd(){const e=readEnd();
   if(e.cep&&e.cep.replace(/\D/g,'').length!==8)return 'CEP inválido. Digite os 8 números ou deixe em branco.';
@@ -437,7 +454,7 @@ $('fcep').addEventListener('input',async e=>{
 });
 async function marcarCPF(cpf,nome,motivo,t,contato){
   if(!DB){toast('A lista de bloqueio só funciona online.');return}
-  const doc={cpf,nome:nome||'',contato:(t?t.contato:contato)||'',motivo,por:who||'organizador',em:Date.now()};
+  const doc={cpf,nome:nome||'',contato:(t?contOf(t):contato)||'',motivo,por:who||'organizador',em:Date.now()};
   if(t)doc.ingresso={codigo:t.codigo||'',tipo:t.tipo||'',criado:t.criado||null,emitidoPor:t.emitidoPor||'',entrada:t.entrada||null,entradaPor:t.entradaPor||''};
   if(t&&curF)doc.festa={id:curF.id||'',nome:curF.nome||'',data:curF.data||'',hora:curF.hora||'',cep:curF.cep||'',rua:curF.rua||'',numero:curF.numero||'',complemento:curF.complemento||'',bairro:curF.bairro||'',cidade:curF.cidade||'',uf:curF.uf||''};
   try{await DB.collection('blacklist').doc(cpfN(cpf)).set(doc);toast('CPF marcado')}
@@ -486,15 +503,17 @@ $('gerarBtn').onclick=async()=>{
   const nome=$('nome').value.trim(),cpf=$('cpf').value.trim(),g=$('gmsg');
   if(!nome)return g.textContent='Informe o nome.';
   if(!validCPF(cpf))return g.textContent='CPF inválido.';
-  {const ct=$('contato').value.trim();
-   if(!ct)return g.textContent='Informe um telefone ou e-mail de contato.';
-   if(!contatoOk(ct))return g.textContent='Contato inválido. Digite um e-mail válido ou um telefone com DDD.'}
+  {const tl=$('telefone').value.trim(),em=$('email').value.trim();
+   if(!tl)return g.textContent='Informe o telefone.';
+   if(!telOk(tl))return g.textContent='Telefone inválido. Digite com DDD (ex.: 47 99999-9999).';
+   if(!em)return g.textContent='Informe o e-mail.';
+   if(!emailOk(em))return g.textContent='E-mail inválido. Confira o endereço (ex.: nome@email.com).'}
   if(CACHE.some(x=>x.cpf===cpf))return g.textContent='Já existe ingresso para este CPF nesta festa.';
   const cn=cpfN(cpf);
   if(BL.has(cn))return g.textContent='🚫 Este CPF está na lista de bloqueio. Ingresso não criado. Fale com o proprietário.';
   let c;do{c=code()}while(CACHE.some(x=>x.codigo===c));
-  const t={codigo:c,nome,cpf,cpfNum:cn,contato:$('contato').value.trim(),tipo:$('tipo').value.trim()||'Normal',criado:Date.now(),emitidoPor:who||'este aparelho',entrada:null};
-  try{await put(t);g.textContent='Ingresso gerado!';showTicket(t);['nome','cpf','contato'].forEach(i=>$(i).value='')}
+  const t={codigo:c,nome,cpf,cpfNum:cn,telefone:$('telefone').value.trim(),email:$('email').value.trim(),tipo:$('tipo').value.trim()||'Normal',criado:Date.now(),emitidoPor:who||'este aparelho',entrada:null};
+  try{await put(t);g.textContent='Ingresso gerado!';showTicket(t);['nome','cpf','telefone','email'].forEach(i=>$(i).value='')}
   catch(e){g.textContent='Não foi possível salvar: '+(e&&e.message||e)}
 };
 function ticketCanvas(t){
@@ -506,8 +525,15 @@ function ticketCanvas(t){
   if(etxt){let ln='';for(const w of etxt.split(' ')){const tr=ln?ln+' '+w:w;if(tmp.measureText(tr).width>680&&ln){el.push(ln);ln=w}else ln=tr}if(ln)el.push(ln)}
   if(el.length>4){el=el.slice(0,4);el[3]=el[3]+'…'}
   const LK=mapLinks(curF);
+  const TERM='Na compra deste ingresso você concorda com os termos de conduta desta festa.';
+  const wrapT=(ctx,txt,mw)=>{const o=[];String(txt).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{const tr=ln?ln+' '+w:w;if(ctx.measureText(tr).width>mw&&ln){o.push(ln);ln=w}else ln=tr});o.push(ln)});return o};
+  const hasR=!!(curF&&curF.regras&&curF.regras.trim());
+  tmp.font='bold 26px sans-serif';const tl=hasR?wrapT(tmp,TERM,680):[];
+  tmp.font='24px sans-serif';let rl=hasR?wrapT(tmp,curF.regras.trim(),680):[];
+  if(rl.length>14){rl=rl.slice(0,14);rl[13]=rl[13]+'…'}
+  const termsH=hasR?65+34*tl.length+32*rl.length:0;
   let yy=440;if(dtxt)yy+=90;if(el.length)yy+=44+(el.length-1)*40+46;yy+=LK.length*86;
-  const top=yy+10,H=top+820;
+  const top=yy+10,H=top+820+termsH;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#14131c';x.fillRect(0,0,W,H);
   x.fillStyle='#6d4aff';x.fillRect(0,0,W,120);
@@ -534,6 +560,9 @@ function ticketCanvas(t){
   x.textAlign='center';x.fillStyle='#9a99ad';x.font='26px sans-serif';x.fillText('Código do ingresso',W/2,top+615);
   x.fillStyle='#f0eff7';x.font='bold 60px monospace';x.fillText(t.codigo,W/2,top+690);
   x.fillStyle='#9a99ad';x.font='24px sans-serif';x.fillText('Apresente este QR code na entrada',W/2,top+765);
+  if(hasR){let ty=top+805;x.strokeStyle='#33324a';x.lineWidth=2;x.beginPath();x.moveTo(60,ty);x.lineTo(740,ty);x.stroke();ty+=44;
+    x.textAlign='left';x.fillStyle='#f0eff7';x.font='bold 26px sans-serif';tl.forEach(l=>{x.fillText(l,60,ty);ty+=34});ty+=6;
+    x.fillStyle='#9a99ad';x.font='24px sans-serif';rl.forEach(l=>{x.fillText(l,60,ty);ty+=32})}
   c.links=lkr;return c;
 }
 $('expPng').onclick=()=>{if(lastT)ticketCanvas(lastT).toBlob(b=>salvar('ingresso-'+lastT.codigo+'.png',b),'image/png')};
@@ -615,19 +644,33 @@ function render(){
   $('sync').textContent='Fonte: '+(DB?'banco compartilhado':'este aparelho')+' • '+d.length+' ingressos • atualizado às '+new Date().toLocaleTimeString('pt-BR');
   $('kpis').innerHTML=[['Ingressos',d.length],['Entraram',ent],['Faltam',d.length-ent],['Presença',d.length?Math.round(ent/d.length*100)+'%':'0%']]
     .map(k=>`<div class="card kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
-  $('rows').innerHTML=d.filter(x=>(x.nome+x.cpf+x.codigo+(x.contato||'')).toLowerCase().includes(q)).sort((a,b)=>b.criado-a.criado).map(t=>
-    `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nome)}</td><td>${esc(t.cpf)}${BL.has(cpfN(t.cpf))?' <span class="tag" style="background:var(--er)">🚫 marcado</span>':''}</td><td>${t.contato?esc(t.contato):'—'}</td><td>${esc(t.tipo)}</td><td>${fmt(t.criado)}</td><td>${t.emitidoPor?esc(t.emitidoPor):'—'}</td>
+  $('rows').innerHTML=d.filter(x=>(x.nome+x.cpf+x.codigo+contOf(x)).toLowerCase().includes(q)).sort((a,b)=>b.criado-a.criado).map(t=>
+    `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nome)}</td><td>${esc(t.cpf)}${BL.has(cpfN(t.cpf))?' <span class="tag" style="background:var(--er)">🚫 marcado</span>':''}</td><td>${telOf(t)?esc(telOf(t)):'—'}</td><td>${t.emitidoPor?esc(t.emitidoPor):'—'}</td>
     <td>${t.entrada?'<span class="tag t-ok">'+fmt(t.entrada)+'</span>':'<span class="tag t-wa">Pendente</span>'}</td>
     <td>${t.entradaPor?esc(t.entradaPor):'—'}</td>
+    <td><button class="btn s" style="margin:0;padding:4px 8px" data-i="${esc(t.codigo)}">Mais informações</button></td>
     <td>${BL.has(cpfN(t.cpf))?'':'<button class="btn s" style="margin:0;padding:4px 8px" data-m="'+esc(t.codigo)+'">Marcar CPF</button>'}</td>
     <td><button class="btn s" style="margin:0;padding:4px 8px" data-c="${esc(t.codigo)}">QR</button></td>
     <td><button class="btn s" style="margin:0;padding:4px 8px;color:var(--er);border-color:var(--er)" data-d="${esc(t.codigo)}">Excluir</button></td></tr>`).join('');
+  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=CACHE.find(x=>x.codigo===b.dataset.i);if(t)infoIngresso(t)});
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
     const t=CACHE.find(x=>x.codigo===b.dataset.c);if(!t)return;document.querySelector('[data-t=gerar]').click();showTicket(t);window.scrollTo(0,0)});
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
     const t=CACHE.find(x=>x.codigo===b.dataset.d);if(t)ask('Excluir o ingresso '+t.codigo+' de '+t.nome+'? Não dá para desfazer.',()=>delT(t.codigo))});
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const t=CACHE.find(x=>x.codigo===b.dataset.m);if(t)ask('Marcar o CPF '+t.cpf+' ('+t.nome+') na lista de bloqueio? Informe o motivo:',v=>marcarCPF(t.cpf,t.nome,v,t),'Motivo')});
 }
+function infoIngresso(t){
+  const L=[['Código',t.codigo],['Nome',t.nome],['CPF',t.cpf+(BL.has(cpfN(t.cpf))?'  🚫 CPF marcado na lista de bloqueio':'')],
+   ['Telefone',telOf(t)||'—'],['E-mail',emailOf(t)||'—'],['Tipo de ingresso',t.tipo||'—'],['Festa',curF?curF.nome:'—'],
+   ['Criado em',fmt(t.criado)],['Emitido por',t.emitidoPor||'—'],
+   ['Entrada',t.entrada?fmt(t.entrada):'Pendente (ainda não entrou)'],['Validado por',t.entradaPor||'—']];
+  $('ibody').innerHTML='<div style="display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin-top:12px">'+
+    L.map(r=>'<div class="note" style="margin:0">'+esc(r[0])+'</div><div style="word-break:break-word"><b>'+esc(r[1])+'</b></div>').join('')+'</div>';
+  $('imodal').classList.remove('hide');
+}
+$('iclose').onclick=()=>$('imodal').classList.add('hide');
+$('imodal').onclick=e=>{if(e.target===$('imodal'))$('imodal').classList.add('hide')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('imodal').classList.add('hide')});
 $('refresh').onclick=async()=>{
   const b=$('refresh');b.disabled=true;b.textContent='Atualizando…';
   try{if(DB&&cur){const s=await tcol().get(DB.runTransaction?{source:'server'}:undefined);apply(s.docs.map(x=>x.data()))}
