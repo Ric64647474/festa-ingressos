@@ -12,7 +12,25 @@ Ela aparece na tela de login, no rodapé do app, na seção "Versões do app", n
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.6.0] — dashboard mais enxuto e "Mais informações" (atual)
+## [1.7.0] — multas vinculadas ao convidado (atual)
+### Adicionado
+- Registro de multa em "Mais informações", com valor e motivo: texto livre e/ou marcando a regra da festa que foi quebrada (a lista de regras só aparece quando a festa tem regras).
+- A multa fica vinculada ao CPF, ao e-mail e ao telefone do convidado e aparece em qualquer ingresso, de qualquer festa, que tenha um desses dados.
+- Marcar a multa como paga (qualquer organizador) e excluir multa (só o proprietário).
+- Selo "💰 multa" no dashboard quando o convidado tem multa pendente.
+### Alterado
+- Usa uma coleção nova no Firebase, `multas`. Antes de usar online, acrescente esta regra no Firestore (dentro de `match /databases/{database}/documents`):
+
+```
+match /multas/{id} {
+  allow read, create: if logado();
+  allow update: if logado()
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','pagaEm','pagaPor']);
+  allow delete: if dono();
+}
+```
+
+## [1.6.0] — dashboard mais enxuto e "Mais informações"
 ### Alterado
 - Dashboard sem as colunas E-mail, Tipo e Criado em, para a tabela ficar mais curta.
 ### Adicionado

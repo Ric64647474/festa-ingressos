@@ -48,7 +48,7 @@ video{width:100%;max-height:300px;border-radius:10px;background:#000}
 .res{padding:14px;border-radius:10px;margin-top:10px;color:#fff;font-weight:600}
 .res.ok{background:var(--ok)}.res.er{background:var(--er)}.res.wa{background:var(--wa)}
 .note{color:var(--mu);font-size:12px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:65}
 #modal.hide{display:none}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:60}
 #home{padding:0 12px 24px;max-width:900px;margin:auto}
@@ -175,6 +175,9 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.7.0',ant:'',titulo:'Multas vinculadas ao convidado',mud:[
+  ['Adicionado',['Registro de multa em “Mais informações”, com valor e motivo (escrito e/ou marcando a regra da festa que foi quebrada, quando a festa tem regras)','A multa fica vinculada ao CPF, ao e-mail e ao telefone do convidado e aparece em qualquer ingresso, de qualquer festa, que tenha um desses dados','Marcar a multa como paga (qualquer organizador) e excluir multa (só o proprietário)','Selo “💰 multa” no dashboard quando o convidado tem multa pendente']],
+  ['Alterado',['Usa uma coleção nova no Firebase chamada “multas”: é preciso acrescentar a regra dela no Firestore antes de usar online']]]},
  {v:'1.6.0',ant:'',titulo:'Dashboard mais enxuto e “Mais informações”',mud:[
   ['Alterado',['Dashboard sem as colunas E-mail, Tipo e Criado em, para a tabela ficar mais curta']],
   ['Adicionado',['Botão “Mais informações” em cada ingresso, que abre uma janela com todos os dados dele (código, nome, CPF, telefone, e-mail, tipo, festa, criado em, emitido por, entrada e validado por)']]]},
@@ -214,6 +217,7 @@ const fmt=t=>t?new Date(t).toLocaleString('pt-BR'):'—';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function lget(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');return o&&o.festas?o:{festas:[],t:{}}}catch(e){return {festas:[],t:{}}}}
 let LOCAL=lget(),FESTAS=LOCAL.festas,DB=null,dl=null,CACHE=[],cur=null,curF=null,unsubT=null;
+LOCAL.multas=LOCAL.multas||[];let MULTAS=LOCAL.multas,unsubM=null,infoCur=null;
 const pend=new Set(),gone=new Set();
 let editId=null;
 function showForm(){$('fform').classList.remove('hide');$('fnovo').classList.add('hide')}
@@ -283,7 +287,7 @@ if(!window.firebase||firebaseConfig.apiKey==='COLE_AQUI'){
   firebase.initializeApp(firebaseConfig);auth=firebase.auth();
   auth.setPersistence(firebase.auth.Auth.Persistence.NONE).then(()=>auth.signOut()).catch(()=>{}).then(()=>{
   auth.onAuthStateChanged(async u=>{
-    if(unsubF){unsubF();unsubF=null}if(unsubB){unsubB();unsubB=null}if(unsubU){unsubU();unsubU=null}
+    if(unsubF){unsubF();unsubF=null}if(unsubB){unsubB();unsubB=null}if(unsubU){unsubU();unsubU=null}if(unsubM){unsubM();unsubM=null}
     if(u){
       const fs=firebase.firestore();who='';me=u.uid;nivel='administrador';
       try{const ud=await fs.collection('usuarios').doc(u.uid).get();if(ud.exists){who=ud.data().apelido;nivel=ud.data().nivel||'administrador'}else who=await pedirApelido(fs,u)}
@@ -293,12 +297,15 @@ if(!window.firebase||firebaseConfig.apiKey==='COLE_AQUI'){
       $('login').classList.add('hide');$('sair').classList.remove('hide');FESTAS=[];setStatus();renderHome();
       unsubF=DB.collection('festas').onSnapshot(s=>{FESTAS=s.docs.map(x=>x.data());renderHome()},
         e=>toast('Erro ao ler as festas: '+(e&&e.message||e)));
+      MULTAS=[];
+      unsubM=DB.collection('multas').onSnapshot(s=>{MULTAS=s.docs.map(x=>({id:x.id,...x.data()}));if(dashOn())render();refreshInfo()},
+        e=>toast('Erro ao ler as multas: '+(e&&e.message||e)+' (confira as regras do Firestore para a coleção multas)'));
       unsubB=DB.collection('blacklist').onSnapshot(s=>{BL=new Map(s.docs.map(x=>[x.id,x.data()]));renderBL();if(dashOn())render()},
         e=>toast('Erro ao ler a lista de CPFs: '+(e&&e.message||e)));
       if(isDono())unsubU=DB.collection('usuarios').onSnapshot(s=>renderUS(s.docs.map(x=>({id:x.id,...x.data()}))),
         e=>toast('Erro ao ler usuários: '+(e&&e.message||e)));
     }else{
-      DB=null;who='';nivel='administrador';BL=new Map();if(cur)goHome();FESTAS=[];
+      DB=null;who='';nivel='administrador';BL=new Map();MULTAS=LOCAL.multas;if(cur)goHome();FESTAS=[];
       $('sair').classList.add('hide');$('login').classList.remove('hide');setStatus();renderHome();
     }
   });
@@ -645,7 +652,7 @@ function render(){
   $('kpis').innerHTML=[['Ingressos',d.length],['Entraram',ent],['Faltam',d.length-ent],['Presença',d.length?Math.round(ent/d.length*100)+'%':'0%']]
     .map(k=>`<div class="card kpi"><b>${k[1]}</b><span>${k[0]}</span></div>`).join('');
   $('rows').innerHTML=d.filter(x=>(x.nome+x.cpf+x.codigo+contOf(x)).toLowerCase().includes(q)).sort((a,b)=>b.criado-a.criado).map(t=>
-    `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nome)}</td><td>${esc(t.cpf)}${BL.has(cpfN(t.cpf))?' <span class="tag" style="background:var(--er)">🚫 marcado</span>':''}</td><td>${telOf(t)?esc(telOf(t)):'—'}</td><td>${t.emitidoPor?esc(t.emitidoPor):'—'}</td>
+    `<tr><td>${esc(t.codigo)}</td><td>${esc(t.nome)}</td><td>${esc(t.cpf)}${BL.has(cpfN(t.cpf))?' <span class="tag" style="background:var(--er)">🚫 marcado</span>':''}${multaTag(t)}</td><td>${telOf(t)?esc(telOf(t)):'—'}</td><td>${t.emitidoPor?esc(t.emitidoPor):'—'}</td>
     <td>${t.entrada?'<span class="tag t-ok">'+fmt(t.entrada)+'</span>':'<span class="tag t-wa">Pendente</span>'}</td>
     <td>${t.entradaPor?esc(t.entradaPor):'—'}</td>
     <td><button class="btn s" style="margin:0;padding:4px 8px" data-i="${esc(t.codigo)}">Mais informações</button></td>
@@ -659,13 +666,69 @@ function render(){
     const t=CACHE.find(x=>x.codigo===b.dataset.d);if(t)ask('Excluir o ingresso '+t.codigo+' de '+t.nome+'? Não dá para desfazer.',()=>delT(t.codigo))});
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const t=CACHE.find(x=>x.codigo===b.dataset.m);if(t)ask('Marcar o CPF '+t.cpf+' ('+t.nome+') na lista de bloqueio? Informe o motivo:',v=>marcarCPF(t.cpf,t.nome,v,t),'Motivo')});
 }
+/* ===== Multas: ficam ligadas ao CPF, e-mail e telefone (aparecem em qualquer ingresso que tenha um deles) ===== */
+const telN=v=>{let n=String(v||'').replace(/\D/g,'');if(n.length>11&&n.startsWith('55'))n=n.slice(2);return n};
+const keyOf=t=>({c:cpfN(t.cpf||''),e:String(emailOf(t)||'').trim().toLowerCase(),t:telN(telOf(t))});
+function multasDe(k){return MULTAS.map(m=>{const via=[];
+  if(k.c&&m.cpfNum===k.c)via.push('CPF');
+  if(k.e&&m.email&&String(m.email).trim().toLowerCase()===k.e)via.push('e-mail');
+  if(k.t&&m.telefoneNum&&m.telefoneNum===k.t)via.push('telefone');
+  return via.length?{m,via}:null}).filter(Boolean).sort((a,b)=>(b.m.em||0)-(a.m.em||0))}
+const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pendTotal=L=>L.filter(x=>x.m.status!=='paga').reduce((a,x)=>a+(Number(x.m.valor)||0),0);
+function parseValor(v){v=String(v||'').trim().replace(/[^\d.,]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)?Math.round(n*100)/100:NaN}
+function multaTag(t){const p=pendTotal(multasDe(keyOf(t)));return p>0?' <span class="tag t-wa">💰 multa '+brl(p)+'</span>':''}
+function refreshInfo(){const f=$('mform');if(infoCur&&!$('imodal').classList.contains('hide')&&(!f||f.classList.contains('hide')))infoIngresso(CACHE.find(x=>x.codigo===infoCur.codigo)||infoCur)}
+async function salvarMulta(t,regras){
+  const msg=$('mmsg'),sel=[...document.querySelectorAll('.mreg:checked')].map(c=>regras[+c.value]),mot=$('mmot').value.trim(),val=parseValor($('mval').value);
+  if(!sel.length&&!mot)return msg.textContent=regras.length?'Marque a regra quebrada ou escreva o motivo.':'Escreva o motivo da multa.';
+  if(!(val>0))return msg.textContent='Informe um valor maior que zero (ex.: 150,00).';
+  const k=keyOf(t);
+  const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cpf:t.cpf||'',cpfNum:k.c,nome:t.nome||'',email:emailOf(t)||'',telefone:telOf(t)||'',telefoneNum:k.t,
+    valor:val,motivo:mot,regras:sel,status:'pendente',festa:{id:curF?curF.id:'',nome:curF?curF.nome:'',data:curF?curF.data:''},ingresso:t.codigo||'',por:who||'organizador',em:Date.now()};
+  try{if(DB){await DB.collection('multas').doc(m.id).set(m);if(!MULTAS.some(x=>x.id===m.id))MULTAS.push(m)}else{LOCAL.multas.push(m);lsave()}}
+  catch(e){return msg.textContent='Erro ao salvar: '+(e&&e.message||e)}
+  toast('Multa registrada');infoIngresso(t);if(dashOn())render();
+}
+async function pagarMulta(id){
+  try{if(DB)await DB.collection('multas').doc(id).update({status:'paga',pagaEm:Date.now(),pagaPor:who||'organizador'});
+    else{const m=LOCAL.multas.find(x=>x.id===id);if(m){m.status='paga';m.pagaEm=Date.now();m.pagaPor=who||'organizador'}lsave()}}
+  catch(e){return toast('Erro: '+(e&&e.message||e))}
+  toast('Multa marcada como paga');if(infoCur)infoIngresso(infoCur);if(dashOn())render();
+}
+async function delMulta(id){
+  if(!isDono())return toast('Só o proprietário pode excluir multas.');
+  try{if(DB){await DB.collection('multas').doc(id).delete();MULTAS=MULTAS.filter(x=>x.id!==id)}else{LOCAL.multas=LOCAL.multas.filter(x=>x.id!==id);MULTAS=LOCAL.multas;lsave()}}
+  catch(e){return toast('Erro: '+(e&&e.message||e))}
+  toast('Multa excluída');if(infoCur)infoIngresso(infoCur);if(dashOn())render();
+}
 function infoIngresso(t){
+  infoCur=t;
   const L=[['Código',t.codigo],['Nome',t.nome],['CPF',t.cpf+(BL.has(cpfN(t.cpf))?'  🚫 CPF marcado na lista de bloqueio':'')],
    ['Telefone',telOf(t)||'—'],['E-mail',emailOf(t)||'—'],['Tipo de ingresso',t.tipo||'—'],['Festa',curF?curF.nome:'—'],
    ['Criado em',fmt(t.criado)],['Emitido por',t.emitidoPor||'—'],
    ['Entrada',t.entrada?fmt(t.entrada):'Pendente (ainda não entrou)'],['Validado por',t.entradaPor||'—']];
+  const ML=multasDe(keyOf(t)),pt=pendTotal(ML),regras=((curF&&curF.regras)||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const mh=ML.length?ML.map(({m,via})=>'<div class="card" style="margin:8px 0;padding:10px"><div><b>'+brl(m.valor)+'</b> <span class="tag '+(m.status==='paga'?'t-ok':'t-wa')+'">'+(m.status==='paga'?'Paga':'Pendente')+'</span></div>'+
+    '<div style="margin-top:4px;word-break:break-word">'+(m.regras&&m.regras.length?'<b>Regras quebradas:</b><ul style="margin:2px 0;padding-left:18px">'+m.regras.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+(m.motivo?'<b>Motivo:</b> '+esc(m.motivo):'')+'</div>'+
+    '<div class="note" style="margin-top:4px">Vinculada por '+esc(via.join(', '))+' • '+(m.festa&&m.festa.nome?esc(m.festa.nome)+' • ':'')+'registrada por '+esc(m.por||'—')+' em '+fmt(m.em)+(m.status==='paga'?' • paga em '+fmt(m.pagaEm)+(m.pagaPor?' por '+esc(m.pagaPor):''):'')+'</div>'+
+    '<div style="margin-top:6px">'+(m.status==='paga'?'':'<button class="btn s" style="margin:0 6px 0 0;padding:4px 8px" data-mp="'+esc(m.id)+'">Marcar como paga</button>')+(isDono()?'<button class="btn s" style="margin:0;padding:4px 8px;color:var(--er);border-color:var(--er)" data-md="'+esc(m.id)+'">Excluir multa</button>':'')+'</div></div>').join('')
+    :'<div class="note" style="margin:6px 0">Nenhuma multa vinculada a este CPF, e-mail ou telefone.</div>';
+  const form='<button class="btn s" id="mnova" style="margin:6px 0">+ Registrar multa</button>'+
+    '<div id="mform" class="hide"><div class="note">A multa fica vinculada ao CPF, ao e-mail e ao telefone deste convidado.</div>'+
+    (regras.length?'<div class="note" style="margin-top:8px"><b>Regras da festa</b> (marque a que foi quebrada)</div>'+regras.map((r,i)=>'<label style="display:flex;gap:8px;align-items:flex-start;color:var(--tx);margin:4px 0"><input type="checkbox" class="mreg" value="'+i+'" style="width:auto;margin:3px 0 0"><span>'+esc(r)+'</span></label>').join(''):'')+
+    '<label>'+(regras.length?'Outro motivo / detalhes (opcional)':'Motivo da multa')+'</label><textarea id="mmot" rows="3" maxlength="300"></textarea>'+
+    '<label>Valor da multa (R$)</label><input id="mval" inputmode="decimal" placeholder="Ex.: 150,00" autocomplete="off">'+
+    '<div class="note" id="mmsg" style="color:var(--er);min-height:16px"></div>'+
+    '<button class="btn" id="msalvar" style="margin:6px 8px 0 0">Salvar multa</button><button class="btn s" id="mcanc">Cancelar</button></div>';
   $('ibody').innerHTML='<div style="display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin-top:12px">'+
-    L.map(r=>'<div class="note" style="margin:0">'+esc(r[0])+'</div><div style="word-break:break-word"><b>'+esc(r[1])+'</b></div>').join('')+'</div>';
+    L.map(r=>'<div class="note" style="margin:0">'+esc(r[0])+'</div><div style="word-break:break-word"><b>'+esc(r[1])+'</b></div>').join('')+'</div>'+
+    '<div style="border-top:1px solid var(--bd);margin-top:14px;padding-top:10px"><b>Multas vinculadas</b>'+(pt>0?' <span class="tag t-wa">pendente: '+brl(pt)+'</span>':'')+mh+form+'</div>';
+  $('mnova').onclick=()=>$('mform').classList.toggle('hide');
+  $('mcanc').onclick=()=>{$('mform').classList.add('hide');$('mmsg').textContent=''};
+  $('msalvar').onclick=()=>salvarMulta(t,regras);
+  document.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>ask('Marcar esta multa como paga?',()=>pagarMulta(b.dataset.mp)));
+  document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>ask('Excluir esta multa? Não dá para desfazer.',()=>delMulta(b.dataset.md)));
   $('imodal').classList.remove('hide');
 }
 $('iclose').onclick=()=>$('imodal').classList.add('hide');
