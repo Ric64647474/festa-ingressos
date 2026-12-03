@@ -86,6 +86,9 @@ header .note{width:100%;font-weight:400}
 <textarea id="freg" rows="4" maxlength="600" placeholder="Ex.: Proibido entrar com bebidas. Menores de 18 anos só acompanhados."></textarea>
 <button class="btn" id="fadd">Criar festa</button> <button class="btn s" id="fcancel">Cancelar</button><div class="note" id="fmsg"></div></div>
 <div id="flist"></div>
+<details class="card" id="cardMULTAS"><summary><b>Multas em aberto</b> <span class="note" id="mhcount"></span></summary>
+<div class="note" style="margin-top:6px">Pessoas com multa pendente, em qualquer festa. A pessoa é reconhecida pelo CPF, e-mail ou telefone.</div>
+<div id="mhlist"></div></details>
 <details class="card" id="cardBL"><summary><b>CPFs marcados (lista de bloqueio)</b> <span class="note" id="blcount"></span></summary>
 <div class="note" style="margin:6px 0">Ingressos não podem ser criados para CPFs desta lista.</div>
 <label>CPF</label><input id="blcpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
@@ -123,6 +126,7 @@ header .note{width:100%;font-weight:400}
 <b id="tnome"></b><div class="note" id="tinfo"></div>
 <div id="tqr"></div>
 <div class="note" id="tcod"></div>
+<div id="tmulta" class="hide" style="color:var(--er);font-weight:700;margin-top:6px"></div>
 <button class="btn s" id="expPng">Exportar ingresso (imagem PNG)</button>
 <button class="btn s" id="expPdf">Exportar ingresso (PDF)</button>
 </div>
@@ -168,6 +172,8 @@ header .note{width:100%;font-weight:400}
 <input id="apin" maxlength="20" placeholder="Ex.: Ana, Portaria 1">
 <button class="btn" id="apok">Salvar apelido</button> <button class="btn s" id="apsair">Sair</button>
 <div class="note" id="apmsg"></div></div></div>
+<div id="pmmodal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;padding:16px;overflow:auto">
+<div class="card" style="max-width:520px;margin:30px auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">Multas da pessoa</b><button class="btn s" id="pmclose" style="margin:0;padding:4px 10px">Fechar</button></div><div id="pmbody"></div></div></div>
 <div id="avmodal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:66;padding:16px;overflow:auto">
 <div class="card" style="max-width:480px;margin:30px auto"><b style="font-size:17px">⚠️ Multa pendente</b><div id="avbody"></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="avseg" style="margin:0">Seguir com o ingresso</button><button class="btn s" id="avcanc" style="margin:0">Cancelar</button></div></div></div>
@@ -178,6 +184,9 @@ header .note{width:100%;font-weight:400}
 /* Versionamento Semântico (MAIOR.MENOR.CORREÇÃO). O PRIMEIRO item abaixo é a versão atual.
    Para lançar uma versão nova, é só acrescentar um item NO TOPO da lista (e no CHANGELOG.md). */
 const CHANGELOG=[
+ {v:'1.9.0',ant:'',titulo:'Multas em aberto',mud:[
+  ['Adicionado',['Aviso em vermelho “MULTA PENDENTE” (com o valor em aberto) no ingresso exportado em PNG e PDF e na pré-visualização, quando a pessoa tem multa pendente','Seção “Multas em aberto” na tela inicial, com a lista de pessoas com multa pendente (em qualquer festa) e o total devido','Botão “Mais informações” em cada pessoa: dados dela (CPF, telefone, e-mail), todas as multas e os dados da festa e do ingresso em que cada multa foi gerada, com opção de marcar como paga']],
+  ['Alterado',['Ao registrar uma multa, o app passa a guardar também os dados da festa e do ingresso daquele momento (multas anteriores mostram só o que tinham guardado)']]]},
  {v:'1.8.0',ant:'',titulo:'Aviso de multa ao gerar ingresso',mud:[
   ['Adicionado',['Ao gerar um ingresso, se o CPF, o e-mail ou o telefone tiver multa pendente, o app mostra um aviso com o valor, os motivos e regras quebradas, a festa em que a multa foi gerada e quem a registrou','No aviso dá para “Seguir com o ingresso” ou “Cancelar” a emissão']],
   ['Alterado',['O cartão da multa passou a mostrar a festa em que ela foi gerada (com a data)']]]},
@@ -304,14 +313,14 @@ if(!window.firebase||firebaseConfig.apiKey==='COLE_AQUI'){
       unsubF=DB.collection('festas').onSnapshot(s=>{FESTAS=s.docs.map(x=>x.data());renderHome()},
         e=>toast('Erro ao ler as festas: '+(e&&e.message||e)));
       MULTAS=[];
-      unsubM=DB.collection('multas').onSnapshot(s=>{MULTAS=s.docs.map(x=>({id:x.id,...x.data()}));if(dashOn())render();refreshInfo()},
+      unsubM=DB.collection('multas').onSnapshot(s=>{MULTAS=s.docs.map(x=>({id:x.id,...x.data()}));refreshMultasUI()},
         e=>toast('Erro ao ler as multas: '+(e&&e.message||e)+' (confira as regras do Firestore para a coleção multas)'));
       unsubB=DB.collection('blacklist').onSnapshot(s=>{BL=new Map(s.docs.map(x=>[x.id,x.data()]));renderBL();if(dashOn())render()},
         e=>toast('Erro ao ler a lista de CPFs: '+(e&&e.message||e)));
       if(isDono())unsubU=DB.collection('usuarios').onSnapshot(s=>renderUS(s.docs.map(x=>({id:x.id,...x.data()}))),
         e=>toast('Erro ao ler usuários: '+(e&&e.message||e)));
     }else{
-      DB=null;who='';nivel='administrador';BL=new Map();MULTAS=LOCAL.multas;if(cur)goHome();FESTAS=[];
+      DB=null;who='';nivel='administrador';BL=new Map();MULTAS=LOCAL.multas;renderMultasHome();if(cur)goHome();FESTAS=[];
       $('sair').classList.add('hide');$('login').classList.remove('hide');setStatus();renderHome();
     }
   });
@@ -419,6 +428,7 @@ function renderVersoes(){
     r.mud.map(g=>'<div style="margin:8px 0 2px"><b style="font-size:13px">'+esc(g[0])+'</b></div><ul style="margin:0;padding-left:18px">'+g[1].map(t=>'<li style="margin:2px 0">'+esc(t)+'</li>').join('')+'</ul>').join('')+'</details>').join('');
 }
 renderVersoes();
+renderMultasHome();
 function validCPF(c){c=c.replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c))return false;
   for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=c[i]*(t+1-i);if((s*10%11)%10!=c[t])return false}return true}
 $('cpf').oninput=e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
@@ -510,6 +520,7 @@ let lastT=null;
 function showTicket(t){
   $('tk').classList.remove('hide');$('tnome').textContent=t.nome;
   $('tinfo').textContent=t.tipo+' • CPF '+t.cpf;$('tcod').textContent=t.codigo;
+  {const mp=multasDe(keyOf(t)).filter(x=>x.m.status!=='paga'),tm=$('tmulta');tm.textContent=mp.length?'⚠️ MULTA PENDENTE: '+brl(pendTotal(mp))+' ('+mp.length+(mp.length>1?' multas)':' multa)'):'';tm.classList.toggle('hide',!mp.length)}
   $('tqr').innerHTML='';new QRCode($('tqr'),{text:t.codigo,width:200,height:200,correctLevel:QRCode.CorrectLevel.H});lastT=t;
 }
 $('gerarBtn').onclick=async()=>{
@@ -543,11 +554,12 @@ function ticketCanvas(t){
   const TERM='Na compra deste ingresso você concorda com os termos de conduta desta festa.';
   const wrapT=(ctx,txt,mw)=>{const o=[];String(txt).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{const tr=ln?ln+' '+w:w;if(ctx.measureText(tr).width>mw&&ln){o.push(ln);ln=w}else ln=tr});o.push(ln)});return o};
   const hasR=!!(curF&&curF.regras&&curF.regras.trim());
+  const MP=multasDe(keyOf(t)).filter(x=>x.m.status!=='paga'),MB=MP.length?160:0;
   tmp.font='bold 26px sans-serif';const tl=hasR?wrapT(tmp,TERM,680):[];
   tmp.font='24px sans-serif';let rl=hasR?wrapT(tmp,curF.regras.trim(),680):[];
   if(rl.length>14){rl=rl.slice(0,14);rl[13]=rl[13]+'…'}
   const termsH=hasR?65+34*tl.length+32*rl.length:0;
-  let yy=440;if(dtxt)yy+=90;if(el.length)yy+=44+(el.length-1)*40+46;yy+=LK.length*86;
+  let yy=440+MB;if(dtxt)yy+=90;if(el.length)yy+=44+(el.length-1)*40+46;yy+=LK.length*86;
   const top=yy+10,H=top+820+termsH;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#14131c';x.fillRect(0,0,W,H);
@@ -559,7 +571,11 @@ function ticketCanvas(t){
     x.fillStyle='#f0eff7';x.font='bold 38px sans-serif';let v=String(val),s=v;
     while(x.measureText(s).width>680&&s.length>3){s=s.slice(0,-1)}if(s!==v)s=s.trim()+'…';x.fillText(s,60,y+44)};
   L('Nome',t.nome,170);L('CPF',t.cpf,260);L('Tipo',t.tipo,350);
-  let y=440;
+  if(MB){x.fillStyle='#c62828';x.beginPath();if(x.roundRect)x.roundRect(60,418,680,MB-4,16);else x.rect(60,418,680,MB-4);x.fill();
+    x.textAlign='center';x.fillStyle='#fff';x.font='bold 36px sans-serif';x.fillText('⚠️ MULTA PENDENTE',W/2,476);
+    x.font='bold 27px sans-serif';x.fillText('Em aberto: '+brl(pendTotal(MP))+' ('+MP.length+(MP.length>1?' multas)':' multa)'),W/2,518);
+    x.font='24px sans-serif';x.fillText('Regularize com a organização do evento.',W/2,556)}
+  let y=440+MB;
   if(dtxt){L('Data e horário da festa',dtxt,y);y+=90}
   if(el.length){x.textAlign='left';x.fillStyle='#9a99ad';x.font='26px sans-serif';x.fillText('Local',60,y);
     x.fillStyle='#f0eff7';x.font='bold 30px sans-serif';el.forEach((ln,i)=>x.fillText(ln,60,y+44+i*40));y+=44+(el.length-1)*40+46}
@@ -691,7 +707,7 @@ function multaCard(m,via,acoes){
   return '<div class="card" style="margin:8px 0;padding:10px"><div><b>'+brl(m.valor)+'</b> <span class="tag '+(m.status==='paga'?'t-ok':'t-wa')+'">'+(m.status==='paga'?'Paga':'Pendente')+'</span></div>'+
    '<div style="margin-top:4px;word-break:break-word">'+(m.regras&&m.regras.length?'<b>Regras quebradas:</b><ul style="margin:2px 0;padding-left:18px">'+m.regras.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+(m.motivo?'<b>Motivo:</b> '+esc(m.motivo):'')+'</div>'+
    '<div style="margin-top:4px"><b>Festa em que foi gerada:</b> '+f+'</div>'+
-   '<div class="note" style="margin-top:4px">Vinculada por '+esc(via.join(', '))+' • registrada por '+esc(m.por||'—')+' em '+fmt(m.em)+(m.status==='paga'?' • paga em '+fmt(m.pagaEm)+(m.pagaPor?' por '+esc(m.pagaPor):''):'')+'</div>'+
+   '<div class="note" style="margin-top:4px">'+(via?'Vinculada por '+esc(via.join(', '))+' • ':'')+'registrada por '+esc(m.por||'—')+' em '+fmt(m.em)+(m.status==='paga'?' • paga em '+fmt(m.pagaEm)+(m.pagaPor?' por '+esc(m.pagaPor):''):'')+'</div>'+
    (acoes?'<div style="margin-top:6px">'+(m.status==='paga'?'':'<button class="btn s" style="margin:0 6px 0 0;padding:4px 8px" data-mp="'+esc(m.id)+'">Marcar como paga</button>')+(isDono()?'<button class="btn s" style="margin:0;padding:4px 8px;color:var(--er);border-color:var(--er)" data-md="'+esc(m.id)+'">Excluir multa</button>':'')+'</div>':'')+'</div>'}
 /* aviso antes de gerar um ingresso para quem tem multa pendente: devolve true (seguir) ou false (cancelar) */
 function avisoMultas(ML,nome){return new Promise(res=>{
@@ -702,6 +718,41 @@ function avisoMultas(ML,nome){return new Promise(res=>{
   $('avmodal').classList.remove('hide');$('avmodal').scrollTop=0})}
 $('avmodal').onclick=e=>{if(e.target===$('avmodal'))$('avcanc').click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('avmodal').classList.contains('hide'))$('avcanc').click()});
+/* ===== Multas em aberto: lista por pessoa (agrupa multas que compartilham CPF, e-mail ou telefone) ===== */
+function pessoasMulta(){
+  const p=MULTAS.map((_,i)=>i),find=i=>p[i]===i?i:(p[i]=find(p[i])),seen=new Map();
+  MULTAS.forEach((m,i)=>{[m.cpfNum&&'c:'+m.cpfNum,m.email&&'e:'+String(m.email).trim().toLowerCase(),m.telefoneNum&&'t:'+m.telefoneNum].filter(Boolean).forEach(k=>{if(seen.has(k))p[find(i)]=find(seen.get(k));else seen.set(k,i)})});
+  const g=new Map();MULTAS.forEach((m,i)=>{const r=find(i);if(!g.has(r))g.set(r,[]);g.get(r).push(m)});
+  return [...g.values()].map(ms=>{ms.sort((a,b)=>(b.em||0)-(a.em||0));const pend=ms.filter(m=>m.status!=='paga'),uniq=k=>[...new Set(ms.map(m=>m[k]).filter(Boolean))];
+    return {ms,pend,total:pend.reduce((a,m)=>a+(Number(m.valor)||0),0),nome:ms[0].nome||'sem nome',cpfs:uniq('cpf'),emails:uniq('email'),tels:uniq('telefone')}})}
+function renderMultasHome(){
+  const G=pessoasMulta().filter(g=>g.pend.length).sort((a,b)=>b.total-a.total),tot=G.reduce((a,g)=>a+g.total,0);
+  $('mhcount').textContent='('+G.length+(G.length===1?' pessoa':' pessoas')+(G.length?' • '+brl(tot):'')+')';
+  $('mhlist').innerHTML=G.length?G.map(g=>'<div class="card" style="margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="min-width:0;word-break:break-word"><b>'+esc(g.nome)+'</b> <span class="tag t-wa">💰 '+brl(g.total)+'</span><div class="note">CPF: '+esc(g.cpfs.join(', ')||'—')+' • '+g.pend.length+(g.pend.length>1?' multas':' multa')+' em aberto</div></div><button class="btn s" style="margin:0" data-pm="'+esc(g.ms[0].id)+'">Mais informações</button></div>').join(''):'<div class="note" style="margin-top:8px">Nenhuma multa em aberto.</div>';
+  document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>abrirPessoa(b.dataset.pm))}
+let pmCur=null;
+function festaInfo(m){
+  const sn=m.festa||{},f=Object.assign({},sn,FESTAS.find(x=>x.id===sn.id)||{}),ig=m.ingressoInfo||{};
+  const R=[['Festa',f.nome||'—'],['Data',f.data?f.data.split('-').reverse().join('/')+(f.hora?' às '+f.hora:''):'—'],['Endereço',enderecoTxt(f)||'—'],['Regras da festa',f.regras||'—'],
+    ['Código',ig.codigo||m.ingresso||'—'],['Tipo de ingresso',ig.tipo||'—'],['Ingresso criado em',ig.criado?fmt(ig.criado):'—'],['Emitido por',ig.emitidoPor||'—'],['Entrada',ig.codigo?(ig.entrada?fmt(ig.entrada):'Pendente'):'—'],['Validado por',ig.entradaPor||'—']];
+  return '<div style="margin:-2px 0 12px"><div class="note" style="margin:4px 0"><b>Festa e ingresso desta multa</b> (ingresso como estava ao registrar a multa)</div><div style="display:grid;grid-template-columns:120px 1fr;gap:6px 12px">'+
+    R.map(r=>'<div class="note" style="margin:0">'+esc(r[0])+'</div><div style="word-break:break-word;white-space:pre-line"><b>'+esc(r[1])+'</b></div>').join('')+'</div></div>'}
+function abrirPessoa(id){
+  const g=pessoasMulta().find(x=>x.ms.some(m=>m.id===id));if(!g)return;pmCur=id;
+  const ord=[...g.ms].sort((a,b)=>((a.status==='paga')-(b.status==='paga'))||((b.em||0)-(a.em||0)));
+  const D=[['Nome',g.nome],['CPF',g.cpfs.join(' • ')||'—'],['Telefone',g.tels.join(' • ')||'—'],['E-mail',g.emails.join(' • ')||'—'],['Total em aberto',brl(g.total)+' ('+g.pend.length+(g.pend.length===1?' multa':' multas')+')']];
+  $('pmbody').innerHTML='<div style="display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin-top:12px">'+D.map(r=>'<div class="note" style="margin:0">'+esc(r[0])+'</div><div style="word-break:break-word"><b>'+esc(r[1])+'</b></div>').join('')+'</div>'+
+    '<div style="border-top:1px solid var(--bd);margin-top:14px;padding-top:10px"><b>Multas</b>'+ord.map(m=>multaCard(m,null,true)+festaInfo(m)).join('')+'</div>';
+  document.querySelectorAll('#pmbody [data-mp]').forEach(b=>b.onclick=()=>ask('Marcar esta multa como paga?',()=>pagarMulta(b.dataset.mp)));
+  document.querySelectorAll('#pmbody [data-md]').forEach(b=>b.onclick=()=>ask('Excluir esta multa? Não dá para desfazer.',()=>delMulta(b.dataset.md)));
+  $('pmmodal').classList.remove('hide')}
+$('pmclose').onclick=()=>$('pmmodal').classList.add('hide');
+$('pmmodal').onclick=e=>{if(e.target===$('pmmodal'))$('pmmodal').classList.add('hide')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pmmodal').classList.add('hide')});
+function refreshMultasUI(force){
+  renderMultasHome();if(dashOn())render();
+  if(infoCur&&!$('imodal').classList.contains('hide')){const f=$('mform');if(force||!f||f.classList.contains('hide'))infoIngresso(CACHE.find(x=>x.codigo===infoCur.codigo)||infoCur)}
+  if(pmCur&&!$('pmmodal').classList.contains('hide'))abrirPessoa(pmCur)}
 function refreshInfo(){const f=$('mform');if(infoCur&&!$('imodal').classList.contains('hide')&&(!f||f.classList.contains('hide')))infoIngresso(CACHE.find(x=>x.codigo===infoCur.codigo)||infoCur)}
 async function salvarMulta(t,regras){
   const msg=$('mmsg'),sel=[...document.querySelectorAll('.mreg:checked')].map(c=>regras[+c.value]),mot=$('mmot').value.trim(),val=parseValor($('mval').value);
@@ -709,22 +760,24 @@ async function salvarMulta(t,regras){
   if(!(val>0))return msg.textContent='Informe um valor maior que zero (ex.: 150,00).';
   const k=keyOf(t);
   const m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cpf:t.cpf||'',cpfNum:k.c,nome:t.nome||'',email:emailOf(t)||'',telefone:telOf(t)||'',telefoneNum:k.t,
-    valor:val,motivo:mot,regras:sel,status:'pendente',festa:{id:curF?curF.id:'',nome:curF?curF.nome:'',data:curF?curF.data:''},ingresso:t.codigo||'',por:who||'organizador',em:Date.now()};
+    valor:val,motivo:mot,regras:sel,status:'pendente',
+    festa:curF?['id','nome','data','hora','cep','rua','numero','complemento','bairro','cidade','uf','regras'].reduce((o,k)=>(o[k]=curF[k]||'',o),{}):{},
+    ingresso:t.codigo||'',ingressoInfo:{codigo:t.codigo||'',tipo:t.tipo||'',criado:t.criado||null,emitidoPor:t.emitidoPor||'',entrada:t.entrada||null,entradaPor:t.entradaPor||''},por:who||'organizador',em:Date.now()};
   try{if(DB){await DB.collection('multas').doc(m.id).set(m);if(!MULTAS.some(x=>x.id===m.id))MULTAS.push(m)}else{LOCAL.multas.push(m);lsave()}}
   catch(e){return msg.textContent='Erro ao salvar: '+(e&&e.message||e)}
-  toast('Multa registrada');infoIngresso(t);if(dashOn())render();
+  toast('Multa registrada');infoIngresso(t);renderMultasHome();if(dashOn())render();
 }
 async function pagarMulta(id){
   try{if(DB)await DB.collection('multas').doc(id).update({status:'paga',pagaEm:Date.now(),pagaPor:who||'organizador'});
     else{const m=LOCAL.multas.find(x=>x.id===id);if(m){m.status='paga';m.pagaEm=Date.now();m.pagaPor=who||'organizador'}lsave()}}
   catch(e){return toast('Erro: '+(e&&e.message||e))}
-  toast('Multa marcada como paga');if(infoCur)infoIngresso(infoCur);if(dashOn())render();
+  toast('Multa marcada como paga');refreshMultasUI(true);
 }
 async function delMulta(id){
   if(!isDono())return toast('Só o proprietário pode excluir multas.');
   try{if(DB){await DB.collection('multas').doc(id).delete();MULTAS=MULTAS.filter(x=>x.id!==id)}else{LOCAL.multas=LOCAL.multas.filter(x=>x.id!==id);MULTAS=LOCAL.multas;lsave()}}
   catch(e){return toast('Erro: '+(e&&e.message||e))}
-  toast('Multa excluída');if(infoCur)infoIngresso(infoCur);if(dashOn())render();
+  toast('Multa excluída');refreshMultasUI(true);
 }
 function infoIngresso(t){
   infoCur=t;

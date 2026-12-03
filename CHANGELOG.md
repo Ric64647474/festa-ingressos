@@ -12,7 +12,15 @@ Ela aparece na tela de login, no rodapé do app, na seção "Versões do app", n
 > Observação: a numeração antiga ("versão 8", "versão 12" a "versão 16") era sequencial. As equivalências estão
 > indicadas abaixo. O que veio antes da antiga versão 12 não foi detalhado versão a versão, então está reunido em 1.0.0.
 
-## [1.8.0] — aviso de multa ao gerar ingresso (atual)
+## [1.9.0] — multas em aberto (atual)
+### Adicionado
+- Aviso em vermelho "MULTA PENDENTE", com o valor em aberto, no ingresso exportado (PNG e PDF) e na pré-visualização, quando a pessoa tem multa pendente (reconhecida pelo CPF, e-mail ou telefone).
+- Seção "Multas em aberto" na tela inicial: lista de pessoas com multa pendente, em qualquer festa, e o total devido.
+- Botão "Mais informações" em cada pessoa: dados dela (CPF, telefone, e-mail), todas as multas e os dados da festa e do ingresso em que cada multa foi gerada, com opção de marcar como paga.
+### Alterado
+- Ao registrar uma multa, o app guarda também os dados da festa e do ingresso daquele momento. Multas registradas antes mostram só o que tinham guardado.
+
+## [1.8.0] — aviso de multa ao gerar ingresso
 ### Adicionado
 - Ao gerar um ingresso, se o CPF, o e-mail ou o telefone tiver multa pendente, o app mostra um aviso com o valor, os motivos e regras quebradas, a festa em que a multa foi gerada e quem a registrou.
 - No aviso dá para "Seguir com o ingresso" ou "Cancelar" a emissão (Cancelar mantém os dados digitados no formulário).
